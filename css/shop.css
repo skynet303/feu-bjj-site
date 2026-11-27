@@ -1,0 +1,372 @@
+/* ==========================================================================
+   Loja (shop): header, product grids, cards with staggered fade-in, size guide,
+   and the portal entrance layers. No CSS filters (Safari clips them).
+   ========================================================================== */
+
+.shop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 44px clamp(16px, 4vw, 48px) 4px;
+}
+.shop-head h1 {
+  margin: 16px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.4vw, 70px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.shop-head p {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  font-size: clamp(15px, 1.2vw, 17px);
+  color: var(--muted);
+}
+.shop-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.shop-sec {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 30px clamp(16px, 4vw, 48px) 8px;
+}
+.shop-sec__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.shop-sec__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+}
+.shop-sec__head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.pgrid {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.pgrid--sets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pgrid--pieces {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* ---------------------------------------------------------------- product card */
+.pcard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 22px 44px -34px rgba(60, 30, 10, 0.5);
+  opacity: 0;
+  transform: translateY(26px) scale(0.98);
+  transition:
+    opacity 0.75s var(--ease),
+    transform 0.9s var(--ease),
+    box-shadow 0.45s ease,
+    border-color 0.3s ease;
+  transition-delay: var(--d, 0ms), var(--d, 0ms), 0ms, 0ms;
+}
+.shop.is-revealed .pcard.is-in {
+  opacity: 1;
+  transform: none;
+}
+/* same layers as the resting shadow so the hover shadow fades instead of popping */
+.shop.is-revealed .pcard.is-in:hover {
+  border-color: var(--line-2);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 30px 60px -34px rgba(60, 30, 10, 0.55);
+}
+
+/* dark studio backdrop, same feel as the set photos, so white and pink gis pop */
+.pcard__media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: radial-gradient(120% 85% at 50% 32%, #3d3936, #181614 62%, #0e0d0c);
+}
+.pcard--set .pcard__media {
+  aspect-ratio: 3 / 4;
+}
+.pcard__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+.pcard__media--cut img {
+  box-sizing: border-box;
+  padding: 9% 10%;
+  object-fit: contain;
+}
+.pcard:hover .pcard__media img {
+  transform: scale(1.045);
+}
+.pcard__save {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--primary-grad);
+  box-shadow: 0 8px 18px -8px var(--primary-glow);
+}
+
+.pcard__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 18px;
+}
+.pcard__eyebrow {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--work);
+}
+.pcard__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.pcard__desc {
+  margin: -2px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.pcard__price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.pcard__price b {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.pcard__price s {
+  font-size: 15px;
+  color: var(--faint);
+}
+.pcard__sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+.pcard__sizes button {
+  min-width: 42px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.pcard__sizes button:hover {
+  border-color: var(--line-2);
+}
+.pcard__sizes button.is-on {
+  color: #fff;
+  background: #141211;
+  border-color: #141211;
+}
+.pcard__order {
+  margin-top: auto;
+}
+.pcard__order.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+
+.shop-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 1400px;
+  margin: 26px auto 60px;
+  padding: 0 clamp(16px, 4vw, 48px);
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* the way back to the academy's page (brand.siteUrl), last thing on the shop */
+.shop-academy {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: min(100% - 2 * clamp(16px, 4vw, 48px), 560px);
+  margin: -30px auto 64px;
+  padding: 16px 18px;
+  border-radius: var(--r);
+  color: var(--text);
+  text-decoration: none;
+  background: var(--card);
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--line);
+  transition: transform 0.25s var(--ease);
+}
+.shop-academy:hover {
+  transform: translateY(-2px);
+}
+.shop-academy > .ico:first-child {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+.shop-academy b {
+  display: block;
+  font: 700 19px/1.2 var(--font-display);
+}
+.shop-academy small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.shop-academy > .ico:last-child {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transition: transform 0.25s var(--ease);
+}
+.shop-academy:hover > .ico:last-child {
+  transform: translateX(3px);
+}
+
+/* ---------------------------------------------------------------- size guide */
+.modal--guide .modal__card {
+  width: min(720px, 100%);
+}
+.sguide__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.sguide h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--work);
+}
+.sguide__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.sguide__table th {
+  padding: 6px 4px;
+  font-size: 11.5px;
+  text-align: left;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.sguide__table td {
+  padding: 7px 4px;
+  border-top: 1px solid var(--line);
+}
+.sguide__note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- portal entrance (js/ui/portal.js) */
+/* painted exactly like the page background (body colour + body::before glow) */
+.portal-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 899;
+  background-color: var(--bg);
+  background-image: var(--body-glow);
+  pointer-events: auto;
+}
+/* the gi-fabric weave rides above the veil while it's up, under the flying logo */
+html.is-portal .fabric,
+html.is-portal .fabric-canvas {
+  z-index: 900;
+}
+.portal-logo {
+  position: fixed;
+  z-index: 901;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width: 1180px) {
+  .pgrid--sets,
+  .pgrid--pieces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .pgrid--pieces {
+    gap: 12px;
+  }
+  .pgrid--pieces .pcard__body {
+    padding: 12px 12px 14px;
+  }
+  .pgrid--pieces .pcard__title {
+    font-size: 17px;
+  }
+  .pgrid--pieces .pcard__price b {
+    font-size: 21px;
+  }
+  .pgrid--pieces .pcard__sizes button {
+    min-width: 36px;
+    height: 30px;
+    font-size: 12px;
+  }
+  .sguide__cols {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 420px) {
+  .pgrid--sets {
+    grid-template-columns: 1fr;
+  }
+}

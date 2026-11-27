@@ -1,0 +1,436 @@
+{
+  "academia-medalhas": {
+    "width": 897,
+    "height": 1192,
+    "files": [
+      {
+        "w": 480,
+        "src": "academia-medalhas-480.webp",
+        "kb": 20
+      },
+      {
+        "w": 897,
+        "src": "academia-medalhas-897.webp",
+        "kb": 45
+      }
+    ],
+    "focus": [
+      50,
+      45
+    ]
+  },
+  "academia": {
+    "width": 360,
+    "height": 480,
+    "files": [
+      {
+        "w": 360,
+        "src": "academia-360.webp",
+        "kb": 10
+      }
+    ],
+    "video": [
+      {
+        "src": "academia.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "src": "academia.webm",
+        "type": "video/webm"
+      }
+    ]
+  },
+  "adultos": {
+    "width": 720,
+    "height": 760,
+    "files": [
+      {
+        "w": 480,
+        "src": "adultos-480.webp",
+        "kb": 18
+      },
+      {
+        "w": 720,
+        "src": "adultos-720.webp",
+        "kb": 32
+      }
+    ],
+    "focus": [
+      48,
+      30
+    ]
+  },
+  "campea": {
+    "width": 1200,
+    "height": 1600,
+    "files": [
+      {
+        "w": 480,
+        "src": "campea-480.webp",
+        "kb": 30
+      },
+      {
+        "w": 960,
+        "src": "campea-960.webp",
+        "kb": 77
+      },
+      {
+        "w": 1200,
+        "src": "campea-1200.webp",
+        "kb": 109
+      }
+    ],
+    "focus": [
+      50,
+      62
+    ]
+  },
+  "coimbra": {
+    "width": 1434,
+    "height": 996,
+    "files": [
+      {
+        "w": 480,
+        "src": "coimbra-480.webp",
+        "kb": 27
+      },
+      {
+        "w": 960,
+        "src": "coimbra-960.webp",
+        "kb": 62
+      },
+      {
+        "w": 1434,
+        "src": "coimbra-1434.webp",
+        "kb": 100
+      }
+    ],
+    "focus": [
+      55,
+      35
+    ]
+  },
+  "criancas": {
+    "width": 1197,
+    "height": 1196,
+    "files": [
+      {
+        "w": 480,
+        "src": "criancas-480.webp",
+        "kb": 9
+      },
+      {
+        "w": 960,
+        "src": "criancas-960.webp",
+        "kb": 21
+      },
+      {
+        "w": 1197,
+        "src": "criancas-1197.webp",
+        "kb": 28
+      }
+    ],
+    "focus": [
+      56,
+      42
+    ]
+  },
+  "duas-medalhas": {
+    "width": 1536,
+    "height": 2048,
+    "files": [
+      {
+        "w": 480,
+        "src": "duas-medalhas-480.webp",
+        "kb": 49
+      },
+      {
+        "w": 960,
+        "src": "duas-medalhas-960.webp",
+        "kb": 162
+      },
+      {
+        "w": 1536,
+        "src": "duas-medalhas-1536.webp",
+        "kb": 314
+      }
+    ],
+    "focus": [
+      50,
+      41
+    ]
+  },
+  "equipa": {
+    "width": 1318,
+    "height": 924,
+    "files": [
+      {
+        "w": 480,
+        "src": "equipa-480.webp",
+        "kb": 29
+      },
+      {
+        "w": 960,
+        "src": "equipa-960.webp",
+        "kb": 81
+      },
+      {
+        "w": 1318,
+        "src": "equipa-1318.webp",
+        "kb": 126
+      }
+    ],
+    "focus": [
+      50,
+      45
+    ]
+  },
+  "esplanada": {
+    "width": 1380,
+    "height": 1148,
+    "files": [
+      {
+        "w": 480,
+        "src": "esplanada-480.webp",
+        "kb": 23
+      },
+      {
+        "w": 960,
+        "src": "esplanada-960.webp",
+        "kb": 67
+      },
+      {
+        "w": 1380,
+        "src": "esplanada-1380.webp",
+        "kb": 115
+      }
+    ],
+    "focus": [
+      50,
+      40
+    ]
+  },
+  "familias": {
+    "width": 1600,
+    "height": 739,
+    "files": [
+      {
+        "w": 480,
+        "src": "familias-480.webp",
+        "kb": 22
+      },
+      {
+        "w": 960,
+        "src": "familias-960.webp",
+        "kb": 62
+      },
+      {
+        "w": 1600,
+        "src": "familias-1600.webp",
+        "kb": 118
+      }
+    ],
+    "focus": [
+      50,
+      45
+    ]
+  },
+  "hero-retrato": {
+    "width": 714,
+    "height": 536,
+    "files": [
+      {
+        "w": 480,
+        "src": "hero-retrato-480.webp",
+        "kb": 8
+      },
+      {
+        "w": 714,
+        "src": "hero-retrato-714.webp",
+        "kb": 12
+      }
+    ],
+    "video": [
+      {
+        "src": "hero-retrato.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "src": "hero-retrato.webm",
+        "type": "video/webm"
+      }
+    ]
+  },
+  "hero": {
+    "width": 1280,
+    "height": 596,
+    "files": [
+      {
+        "w": 480,
+        "src": "hero-480.webp",
+        "kb": 7
+      },
+      {
+        "w": 960,
+        "src": "hero-960.webp",
+        "kb": 17
+      },
+      {
+        "w": 1280,
+        "src": "hero-1280.webp",
+        "kb": 25
+      }
+    ],
+    "video": [
+      {
+        "src": "hero.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "src": "hero.webm",
+        "type": "video/webm"
+      }
+    ],
+    "focus": [
+      0,
+      50
+    ]
+  },
+  "imprensa": {
+    "width": 985,
+    "height": 187,
+    "files": [
+      {
+        "w": 480,
+        "src": "imprensa-480.webp",
+        "kb": 7
+      },
+      {
+        "w": 960,
+        "src": "imprensa-960.webp",
+        "kb": 15
+      },
+      {
+        "w": 985,
+        "src": "imprensa-985.webp",
+        "kb": 15
+      }
+    ]
+  },
+  "iniciantes": {
+    "width": 620,
+    "height": 406,
+    "files": [
+      {
+        "w": 480,
+        "src": "iniciantes-480.webp",
+        "kb": 7
+      },
+      {
+        "w": 620,
+        "src": "iniciantes-620.webp",
+        "kb": 9
+      }
+    ],
+    "focus": [
+      29,
+      60
+    ]
+  },
+  "mulheres": {
+    "width": 780,
+    "height": 470,
+    "files": [
+      {
+        "w": 480,
+        "src": "mulheres-480.webp",
+        "kb": 18
+      },
+      {
+        "w": 780,
+        "src": "mulheres-780.webp",
+        "kb": 30
+      }
+    ],
+    "focus": [
+      74,
+      28
+    ]
+  },
+  "nacional-kids": {
+    "width": 1197,
+    "height": 1172,
+    "files": [
+      {
+        "w": 480,
+        "src": "nacional-kids-480.webp",
+        "kb": 29
+      },
+      {
+        "w": 960,
+        "src": "nacional-kids-960.webp",
+        "kb": 76
+      },
+      {
+        "w": 1197,
+        "src": "nacional-kids-1197.webp",
+        "kb": 99
+      }
+    ],
+    "focus": [
+      50,
+      35
+    ]
+  },
+  "tomar": {
+    "width": 1197,
+    "height": 1196,
+    "files": [
+      {
+        "w": 480,
+        "src": "tomar-480.webp",
+        "kb": 30
+      },
+      {
+        "w": 960,
+        "src": "tomar-960.webp",
+        "kb": 67
+      },
+      {
+        "w": 1197,
+        "src": "tomar-1197.webp",
+        "kb": 87
+      }
+    ],
+    "focus": [
+      50,
+      45
+    ]
+  },
+  "vitorias": {
+    "width": 600,
+    "height": 450,
+    "files": [
+      {
+        "w": 480,
+        "src": "vitorias-480.webp",
+        "kb": 10
+      },
+      {
+        "w": 600,
+        "src": "vitorias-600.webp",
+        "kb": 12
+      }
+    ],
+    "video": [
+      {
+        "src": "vitorias.mp4",
+        "type": "video/mp4"
+      },
+      {
+        "src": "vitorias.webm",
+        "type": "video/webm"
+      }
+    ]
+  }
+}

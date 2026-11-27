@@ -1,0 +1,25 @@
+{
+  "width": 794,
+  "height": 496,
+  "zoom": 17,
+  "markers": {
+    "academia": {
+      "x": 57.14,
+      "y": 30.25
+    },
+    "autocarro": {
+      "x": 57.26,
+      "y": 41.86
+    },
+    "estacionamento": {
+      "x": 42.85,
+      "y": 69.89
+    },
+    "estacao": {
+      "x": 42.84,
+      "y": 9.0,
+      "angle": -137.1,
+      "edge": true
+    }
+  }
+}

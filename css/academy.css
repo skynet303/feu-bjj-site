@@ -1,0 +1,323 @@
+/* ==========================================================================
+   "A academia" (js/ui/academy.js): timetable with live status, contacts, address and the
+   head instructor's badge; plus the next-class badge in the hero.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- hero badge */
+.hero__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.abadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: border-color 0.2s, transform 0.25s var(--ease);
+}
+.abadge:hover {
+  border-color: var(--line-2);
+  transform: translateY(-1px);
+}
+.abadge > .ico {
+  width: 15px;
+  height: 15px;
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------- live status */
+.astatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--card-2);
+}
+.astatus--bare {
+  height: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.astatus i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--prep);
+}
+.astatus.is-live {
+  color: var(--done);
+  background: color-mix(in srgb, var(--done) 10%, transparent);
+}
+.astatus--bare.is-live {
+  background: none;
+}
+.astatus.is-live i {
+  background: var(--done);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--done) 55%, transparent);
+  animation: livePulse 1.8s ease-out infinite;
+}
+@keyframes livePulse {
+  to {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+/* ---------------------------------------------------------------- section */
+.academy {
+  padding-top: 8px;
+  scroll-margin-top: 72px; /* clear the sticky nav when the hero badge jumps here */
+}
+.agrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 20px;
+}
+.acard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px 22px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 22px 44px -34px rgba(60, 30, 10, 0.5);
+}
+.acard__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.acard h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+.acard h3 .ico {
+  width: 19px;
+  height: 19px;
+  color: var(--work);
+}
+.acard__note {
+  margin: auto 0 0;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+/* week */
+.aweek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aday {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+.aday b {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.aday__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.aslot {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--card-2);
+}
+.aslot--off {
+  padding-left: 0;
+  font-weight: 500;
+  color: var(--faint);
+  background: none;
+}
+.aday.is-off b {
+  color: var(--faint);
+}
+.aday.is-today {
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-line);
+}
+.aday.is-today .aslot {
+  color: #fff;
+  background: #141211;
+}
+.aday.is-today .aslot--off {
+  color: var(--faint);
+  background: none;
+}
+.aday em {
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--work);
+}
+
+/* contacts */
+.aphones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aphone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+}
+.aphone__num {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.aphone__acts {
+  display: flex;
+  gap: 6px;
+}
+.alink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--work-2);
+}
+.alink .ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* instructor + place */
+.ainstr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ainstr img {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  padding: 6px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.ainstr__role {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--work);
+}
+.ainstr strong {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.1;
+}
+.ainstr__belt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ainstr__belt .belt {
+  width: 132px;
+  height: 14px;
+  border-radius: 3px;
+}
+.ainstr__belt em {
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--muted);
+}
+.aplace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.aplace p {
+  margin: 0;
+  line-height: 1.5;
+}
+.aplace__note {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.aplace .btn {
+  margin-top: 6px;
+}
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width: 1100px) {
+  .agrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acard--hours {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 720px) {
+  .agrid {
+    grid-template-columns: 1fr;
+  }
+  .acard--hours {
+    grid-row: auto;
+  }
+}

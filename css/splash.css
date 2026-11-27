@@ -1,0 +1,177 @@
+/* ==========================================================================
+   Intro / loading screen (editions with brand.splash)
+   Pure #000 so the clip's black background blends in seamlessly. No CSS filters
+   (Safari clips them); the red halo is a closest-side gradient that can't be cut off.
+   ========================================================================== */
+
+/* feu.html starts with html.splash-pending so the very first paint is black, not gi-white */
+html.splash-pending,
+html.splash-pending body {
+  background: #000 !important;
+}
+html.splash-pending #app {
+  visibility: hidden;
+}
+
+html.is-splash,
+html.is-splash body {
+  overflow: hidden;
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vh, 30px);
+  background: #000;
+  color: #f3eee5;
+  cursor: pointer;
+  transition: opacity var(--fade-ms, 650ms) ease, visibility var(--fade-ms, 650ms);
+}
+.splash.is-out {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* logo + master side by side, both scaled from one height so they stay "about the same size" */
+.splash__stage {
+  --stage-h: min(74vh, 640px, 78vw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2.5vw, 44px);
+  height: var(--stage-h);
+}
+
+.splash__mark {
+  position: relative;
+  height: 92%;
+  opacity: 0;
+  transform: translateX(-28px) scale(0.96);
+}
+.splash__mark::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--stage-h) * 1.15);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(217, 14, 20, 0.22), rgba(217, 14, 20, 0.07) 55%, rgba(217, 14, 20, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+.splash__mark img {
+  position: relative;
+  width: auto;
+  max-width: none;
+  height: 100%;
+}
+
+.splash__master {
+  height: 100%;
+}
+.splash__master canvas {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  /* feet touch the frame edge in the clip: let them dissolve into the floor instead of a hard crop */
+  -webkit-mask-image: linear-gradient(to bottom, #000 91%, transparent);
+  mask-image: linear-gradient(to bottom, #000 91%, transparent);
+  animation: splashFade 0.5s ease-out both;
+}
+
+.splash__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(8px);
+}
+.splash__caption b {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.4vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.splash__caption span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #e3141b;
+}
+
+.splash__skip {
+  position: absolute;
+  right: clamp(16px, 3vw, 36px);
+  bottom: calc(clamp(16px, 3vw, 32px) + env(safe-area-inset-bottom));
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  color: rgba(243, 238, 229, 0.7);
+  border: 1px solid rgba(243, 238, 229, 0.18);
+  opacity: 0;
+}
+
+/* the mark in flight from the intro to its place on the page (js/ui/splash.js flyLogo) */
+.splash-fly {
+  position: fixed;
+  z-index: 1001;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.splash-fly__inner {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.splash-fly img {
+  position: absolute;
+  width: auto;
+  max-width: none;
+}
+
+/* sequence (starts once the clip has loaded) */
+.splash.is-ready .splash__mark {
+  animation: splashMark 1.15s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.splash.is-ready .splash__mark::before {
+  animation: splashFade 1.6s 0.35s ease-out forwards;
+}
+.splash.is-ready .splash__caption {
+  animation: splashUp 0.7s 0.8s ease-out forwards;
+}
+.splash.is-ready .splash__skip {
+  animation: splashFade 0.6s 0.7s ease-out forwards;
+}
+
+@keyframes splashMark {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes splashFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes splashUp {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

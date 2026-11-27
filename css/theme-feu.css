@@ -1,0 +1,294 @@
+/* ==========================================================================
+   FEU BJJ edition
+   Pages: gi-white cotton, ink black, FEU red (#d90e14), serif display like the logo.
+   Training screen: black-belt dark mode - red for work, gi-white for rest, crown gold
+   for get-ready / complete. Only tokens and brand-specific touches live here.
+   ========================================================================== */
+
+.theme-feu {
+  color-scheme: light;
+  --bg: #f6f2eb;
+  --bg-elev: #fffdf9;
+  --card: #fffdf9;
+  --card-2: rgba(18, 12, 8, 0.05);
+  --line: rgba(18, 12, 8, 0.1);
+  --line-2: rgba(18, 12, 8, 0.18);
+  --text: #141211;
+  --muted: #5e5852;
+  --faint: #8f877f;
+
+  --work: #d90e14;
+  --work-2: #a80a0f;
+  --rest: #efe9de;
+  --prep: #c9a227;
+  --done: #2f7d4f;
+  --danger: #b4232a;
+  --accent: var(--work);
+
+  --shadow: 0 24px 50px -30px rgba(60, 30, 10, 0.42);
+  --font-display: 'Bodoni 72', 'Bodoni 72 Oldstyle', Didot, 'Bodoni MT', 'Libre Bodoni', 'Playfair Display', Georgia,
+    'Times New Roman', serif;
+
+  --primary-grad: linear-gradient(135deg, #e8181f, #b10a10);
+  --primary-glow: rgba(217, 14, 20, 0.55);
+  --primary-soft: rgba(217, 14, 20, 0.07);
+  --primary-line: rgba(217, 14, 20, 0.32);
+  --on-primary: #ffffff;
+  --secondary-soft: rgba(217, 14, 20, 0.06);
+  --secondary-line: rgba(217, 14, 20, 0.28);
+  --grad-text: linear-gradient(100deg, #e8181f, #9c090e);
+  --body-glow:
+    radial-gradient(1000px 560px at 92% -12%, rgba(217, 14, 20, 0.08), transparent 70%),
+    radial-gradient(800px 560px at -12% 36%, rgba(150, 110, 70, 0.08), transparent 70%);
+  --nav-bg: rgba(246, 242, 235, 0.84);
+  --hover: rgba(18, 12, 8, 0.07);
+  --inset-bg: rgba(18, 12, 8, 0.035);
+  --panel-grad: linear-gradient(180deg, #fffdf9, #f9f5ee);
+  --backdrop: rgba(22, 14, 10, 0.52);
+  --toast-bg: rgba(20, 18, 17, 0.95);
+  --switch-off: rgba(18, 12, 8, 0.18);
+  --seg-bg: rgba(18, 12, 8, 0.05);
+  --list-text: #3d3833;
+  --overlay-bg: rgba(10, 8, 8, 0.64);
+  --ocard-bg: rgba(20, 18, 17, 0.95);
+}
+
+/* Gi-cotton weave, barely visible. */
+.theme-feu {
+  --weave:
+    repeating-linear-gradient(45deg, rgba(60, 40, 20, 0.018) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(60, 40, 20, 0.018) 0 2px, transparent 2px 5px);
+}
+body.theme-feu {
+  background-color: var(--bg);
+  background-image: var(--weave);
+}
+/* with js/ui/fabric.js the weave lives on a fixed layer; on mouse devices a canvas draws it and
+   inks the threads around the cursor like a constellation being traced */
+body.theme-feu.has-fabric {
+  background-image: none;
+}
+.theme-feu .fabric,
+.theme-feu .fabric-canvas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: -2; /* under the body glow (::before, z -1) and all content */
+  pointer-events: none;
+}
+.theme-feu .fabric {
+  inset: 0;
+  background-image: var(--weave);
+}
+body.theme-feu.has-fabric-canvas .fabric {
+  display: none;
+}
+body.theme-feu[data-view='player'] .fabric,
+body.theme-feu[data-view='player'] .fabric-canvas {
+  display: none;
+}
+
+.theme-feu ::selection {
+  background: rgba(217, 14, 20, 0.18);
+}
+
+/* ---------------------------------------------------------------- nav */
+.theme-feu .topnav {
+  border-bottom-color: rgba(18, 12, 8, 0.08);
+}
+.theme-feu .brand__text {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.theme-feu .brand__text small {
+  font-family: var(--font);
+  color: var(--work);
+}
+
+/* ---------------------------------------------------------------- headings */
+.theme-feu .hero h1,
+.theme-feu .section__head h2,
+.theme-feu .scard__title,
+.theme-feu .lib-head h1,
+.theme-feu .detail__body h2 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.theme-feu .hero h1 {
+  font-size: clamp(40px, 5.2vw, 72px);
+  line-height: 1.02;
+}
+.theme-feu .scard__title {
+  font-size: 28px;
+}
+
+/* ---------------------------------------------------------------- hero */
+.theme-feu .hero--brand {
+  position: relative;
+}
+/* Soft red glow behind the mark. Sized from the logo (not the column, which gets wide and short
+   in the one-column layout) and fading to transparent at its own closest edge, so it never clips. */
+.theme-feu .hero__mark::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--mark-h) * 1.3);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(217, 14, 20, 0.13), rgba(217, 14, 20, 0.05) 55%, rgba(217, 14, 20, 0) 100%);
+  pointer-events: none;
+}
+.theme-feu .lead {
+  color: #4f4a45;
+}
+.theme-feu .beltcard {
+  background: #fffdf9;
+  box-shadow: var(--shadow);
+}
+.theme-feu .belt {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 10px 20px -12px rgba(40, 20, 10, 0.6);
+}
+.theme-feu .ladder__belt.is-current {
+  box-shadow: 0 0 0 2px #fffdf9, 0 0 0 4px var(--work);
+}
+.theme-feu .player .ladder__belt.is-current {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--work);
+}
+
+/* ---------------------------------------------------------------- cards */
+/* resting and hover shadows keep the same layers (inset highlight + drop shadow) so the hover
+   shadow fades between them; a different layer count can't be animated and pops instead */
+.theme-feu {
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 20px 44px -34px rgba(60, 30, 10, 0.45);
+  --card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 30px 60px -34px rgba(60, 30, 10, 0.55);
+}
+.theme-feu .formula,
+.theme-feu .scard,
+.theme-feu .tcard {
+  box-shadow: var(--card-shadow);
+}
+.theme-feu .scard:hover,
+.theme-feu .tcard:hover {
+  box-shadow: var(--card-shadow-hover);
+}
+.theme-feu .rrow {
+  background: rgba(18, 12, 8, 0.028);
+}
+.theme-feu .scard.is-done {
+  border-color: rgba(47, 125, 79, 0.35);
+}
+.theme-feu .badge--done {
+  color: #23633f;
+  background: rgba(47, 125, 79, 0.1);
+  border-color: rgba(47, 125, 79, 0.3);
+}
+.theme-feu .part__head h3 {
+  color: var(--work);
+}
+.theme-feu .formula__compare .is-new span {
+  color: var(--work);
+}
+
+/* ---------------------------------------------------------------- footer */
+.theme-feu .footer {
+  background: linear-gradient(180deg, transparent, rgba(18, 12, 8, 0.03));
+}
+.theme-feu .footer a {
+  color: var(--work-2);
+}
+
+/* ---------------------------------------------------------------- settings / modals */
+.theme-feu .seg-ctl button.is-on {
+  color: #fff;
+  background: #141211;
+}
+.theme-feu .toast {
+  color: #f6f2eb;
+}
+
+/* ---------------------------------------------------------------- training screen: black belt mode */
+.theme-feu .page-curtain[data-to='player'] {
+  background: #0b0a0a;
+}
+body.theme-feu[data-view='player'] {
+  color-scheme: dark;
+  background: #0b0a0a;
+  background-image: none;
+}
+.theme-feu .player {
+  color-scheme: dark;
+  --bg: #0b0a0a;
+  --bg-elev: #161413;
+  --card: rgba(255, 255, 255, 0.04);
+  --card-2: rgba(255, 255, 255, 0.07);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --text: #f6f2eb;
+  --muted: #b5aea5;
+  --faint: #7f7870;
+  --hover: rgba(255, 255, 255, 0.1);
+  --work: #e8141b;
+  --work-2: #c9a227;
+  --rest: #efe9de;
+  --prep: #c9a227;
+  --done: #c9a227;
+  --list-text: #d9d3c9;
+  --primary-glow: rgba(232, 20, 27, 0.6);
+  --secondary-soft: rgba(201, 162, 39, 0.1);
+  --secondary-line: rgba(201, 162, 39, 0.35);
+  --overlay-bg: rgba(8, 7, 7, 0.66);
+  --ocard-bg: rgba(22, 20, 19, 0.95);
+  color: var(--text);
+}
+/* faint reversed mark in the corner (decoration only - the real mark is the patch) */
+.theme-feu .player__glow::after {
+  content: '';
+  position: absolute;
+  right: -2%;
+  bottom: -6%;
+  width: 34vh;
+  height: 52vh;
+  background: url('../assets/brand/feu/logo-on-dark.png') no-repeat center / contain;
+  opacity: 0.035;
+  pointer-events: none;
+}
+.theme-feu .player .eyebrow {
+  color: var(--muted);
+}
+.theme-feu .ptop__title strong,
+.theme-feu .ocard h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.theme-feu .ptop__title strong {
+  font-size: 20px;
+}
+.theme-feu .info__name {
+  letter-spacing: -0.025em;
+}
+.theme-feu .sg--rest i {
+  background: rgba(239, 233, 222, 0.18);
+}
+.theme-feu .sg--prep i {
+  background: rgba(201, 162, 39, 0.25);
+}
+.theme-feu .upnext.is-rest .upnext__thumb {
+  background: rgba(239, 233, 222, 0.08);
+}
+.theme-feu .upnext.is-finish .upnext__thumb {
+  background: rgba(201, 162, 39, 0.12);
+}
+.theme-feu .ocard {
+  border-color: rgba(201, 162, 39, 0.28);
+}
+.theme-feu .player .belt {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24), 0 10px 22px -12px rgba(0, 0, 0, 0.9);
+}
+.theme-feu .ocard__hint kbd,
+.theme-feu .player kbd {
+  color: var(--text);
+}
