@@ -1650,9 +1650,11 @@ const [tb, xb] = h[h.length - 1];
 if (tb - ta > 0 && performance.now() - tb < 120) v = (xb - xa) / (tb - ta);
 }
 const s = g.s;
+const moved = s - g.s0;
 let K = Math.round(s);
-if (v < -0.3) K = Math.ceil(s - 1e-3);
-else if (v > 0.3) K = Math.floor(s + 1e-3);
+// a flick, or a drag past 30% of a card that isn't being pulled back, commits to that direction
+if (v < -0.2 || (moved > 0.3 && v < 0.05)) K = Math.ceil(s - 1e-3);
+else if (v > 0.2 || (moved < -0.3 && v > -0.05)) K = Math.floor(s + 1e-3);
 g = null;
 snapTo(Math.max(0, Math.min(n - 1, K)));
 };
