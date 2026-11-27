@@ -1484,11 +1484,9 @@ ro.observe(pin);
 ro.observe(document.querySelector('main'));
 window.addEventListener('resize', measure);
 let current = {};
-S.add({
-read: () => pin.getBoundingClientRect().top,
-write: (view, pinTop) => {
-if (!geo) return;
-const u = L.clamp((geo.stick - pinTop - geo.E) / ((n - 1) * geo.D)) * (n - 1);
+let drag = false; // true while a horizontal gesture (or its release glide) renders the steps itself
+const render = (v) => {
+const u = L.clamp(v / (n - 1)) * (n - 1);
 const k = Math.min(n - 2, Math.floor(u));
 const s = k + smooth(L.clamp((u - k - REST) / (1 - 2 * REST)));
 fill.style.transform = `scaleX(${(s / (n - 1)).toFixed(4)})`;
@@ -1497,11 +1495,10 @@ const i = Math.floor(s);
 const j = Math.min(n - 1, i + 1);
 const x = geo.shifts[i] + (geo.shifts[j] - geo.shifts[i]) * (s - i);
 steps.style.transform = `translateX(${x.toFixed(1)}px)`;
-steps.style.willChange = s % 1 ? 'transform' : '';
+steps.style.willChange = s % 1 || drag ? 'transform' : '';
 } else if (steps.style.transform) {
 steps.style.transform = steps.style.willChange = '';
 }
-const v = (geo.stick - pinTop - geo.E) / geo.D;
 scenes.forEach((sc, i) => {
 if (!sc) return;
 const p = i ? L.clamp((v - (i - 1 + REST)) / (1 - REST)) : L.clamp((v + END + LEAD) / (END + LEAD + REST));
@@ -1523,6 +1520,12 @@ cards.forEach((c, i) => {
 c.classList.toggle('is-active', i === active);
 c.classList.toggle('is-earned', i <= reached);
 });
+};
+S.add({
+read: () => pin.getBoundingClientRect().top,
+write: (view, pinTop) => {
+if (!geo || drag) return;
+render((geo.stick - pinTop - geo.E) / geo.D);
 },
 });
 S.zones.push(() => {
@@ -1530,8 +1533,12 @@ if (!geo) return [];
 const at = geo.pinTop - geo.stick + geo.E;
 return [{ from: at - geo.E, to: at + REST * geo.D }, ...Array.from({ length: n - 1 }, (_, k) => ({ from: at + (k + REST) * geo.D, to: at + (k + 1) * geo.D }))];
 });
-// Horizontal swipes / horizontal wheel drive the same vertical scroll that moves the steps.
-const stageEl = stage;
+// Horizontal swipes / horizontal wheel on the steps.
+// While a horizontal gesture is live the finger drives the track directly (no scroll round-trip,
+// no snapping, no scroll-driven updates); on release it glides to a step, and only then the page
+// scroll is moved, instantly, to the matching vertical position, so the scroll-driven logic resumes
+// exactly where the gesture left the cards.
+const root = document.documentElement;
 const xAt = (s) => {
 const i = Math.min(n - 2, Math.floor(s));
 return geo.shifts[i] + (geo.shifts[i + 1] - geo.shifts[i]) * (s - i);
@@ -1565,83 +1572,116 @@ const stuck = () => {
 const u = uNow();
 return u >= -END - 0.02 && u <= n - 1 + END + 0.02;
 };
-const jump = (y) => window.scrollTo({ top: Math.round(y), behavior: 'instant' });
-let anim = 0;
-const stopAnim = () => {
-if (anim) cancelAnimationFrame(anim);
-anim = 0;
-S.hold = false;
-};
-const snapTo = (K) => {
-stopAnim();
-const u0 = uNow();
-const [lo, hi] = plateau(K);
-if (u0 >= lo && u0 <= hi && Math.abs(sOfU(u0) - K) < 1e-3) return;
-const uT = K === 0 ? REST * 0.8 : K; // just inside step 1's rest, clear of the next card's activation
-const y0 = window.scrollY;
-const y1 = origin() + uT * geo.D;
-if (L.reduced() || Math.abs(y1 - y0) < 2) return jump(y1);
-const dur = Math.min(520, Math.max(260, 220 + Math.abs(y1 - y0) * 0.35));
-const t0 = performance.now();
+// the resting spot for step K (inside its plateau, clear of the next card's activation)
+const restU = (K) => (K === 0 ? REST * 0.8 : K);
+let live = null; // { u, s } while the gesture owns the cards
+let glide = 0;
+let glideEnd = null;
+const take = () => {
+drag = true;
 S.hold = true;
+const u = uNow();
+live = { u, s: sOfU(u) };
+return live;
+};
+const show = (s, uRef) => {
+live.s = s;
+live.u = uOfS(s, uRef);
+render(live.u);
+};
+const sync = () => {
+// hand control back to the page: move the scroll to where the cards already are, instantly
+if (!live) return;
+const y = Math.round(origin() + live.u * geo.D);
+const prev = root.style.scrollBehavior;
+root.style.scrollBehavior = 'auto';
+window.scrollTo(0, y);
+root.style.scrollBehavior = prev;
+live = null;
+drag = false;
+setTimeout(() => {
+S.hold = false;
+S.queue();
+}, 40);
+};
+let glideTimer = 0;
+const finish = () => {
+if (glide) cancelAnimationFrame(glide);
+clearTimeout(glideTimer);
+glide = 0;
+if (glideEnd) glideEnd();
+};
+const settleTo = (K) => {
+K = Math.max(0, Math.min(n - 1, K));
+const s0 = live.s;
+const uT = Math.abs(s0 - K) < 1e-3 && live.u >= plateau(K)[0] && live.u <= plateau(K)[1] ? live.u : restU(K);
+const done = () => {
+glideEnd = null;
+show(K, uT);
+sync();
+};
+const dist = Math.abs(xAt(K) - xAt(s0));
+if (L.reduced() || dist < 1) return done();
+const dur = Math.min(420, Math.max(220, 180 + dist * 0.6));
+const t0 = performance.now();
+glideEnd = done;
+glideTimer = setTimeout(finish, dur + 150); // if frames stall (background tab, low-power), still land and hand back
 const tick = (now) => {
 const t = Math.min(1, (now - t0) / dur);
-jump(y0 + (y1 - y0) * (1 - Math.pow(1 - t, 3)));
-if (t < 1) anim = requestAnimationFrame(tick);
-else {
-anim = 0;
-setTimeout(() => (S.hold = false), 60);
+if (t >= 1) {
+glide = 0;
+clearTimeout(glideTimer);
+return done();
 }
+const e = 1 - Math.pow(1 - t, 3);
+show(s0 + (K - s0) * e, uT);
+glide = requestAnimationFrame(tick);
 };
-anim = requestAnimationFrame(tick);
-};
-const follow = (s0, u0, dx) => {
-const s = sAtX(xAt(s0) + dx);
-jump(origin() + uOfS(s, u0) * geo.D);
-return s;
+glide = requestAnimationFrame(tick);
 };
 const LOCK = 9;
 let g = null;
-stageEl.addEventListener(
+stage.addEventListener(
 'touchstart',
 (e) => {
-stopAnim();
+finish();
 if (!geo || !geo.slide || e.touches.length !== 1 || !stuck()) return (g = null);
 const t = e.touches[0];
-g = { x: t.clientX, y: t.clientY, axis: null, s0: 0, u0: 0, s: 0, hist: [] };
+g = { x: t.clientX, y: t.clientY, axis: null, s0: 0, u0: 0, hist: [] };
 },
 { passive: true },
 );
-stageEl.addEventListener(
+stage.addEventListener(
 'touchmove',
 (e) => {
-if (!g || e.touches.length !== 1) return;
+if (!g) return;
+if (e.touches.length !== 1) {
+if (g.axis) release();
+return (g = null);
+}
 const t = e.touches[0];
 const dx = t.clientX - g.x;
 const dy = t.clientY - g.y;
 if (!g.axis) {
-if (Math.abs(dx) < LOCK && Math.abs(dy) < LOCK) {
-if (Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault();
-return;
-}
+if (Math.abs(dx) < LOCK && Math.abs(dy) < LOCK) return;
 if (Math.abs(dx) <= Math.abs(dy) || !e.cancelable) return (g = null);
 g.axis = 'x';
 g.x = t.clientX;
-g.u0 = uNow();
-g.s0 = g.s = sOfU(g.u0);
+const st = take();
+g.s0 = st.s;
+g.u0 = st.u;
 }
-if (!e.cancelable) return (g = null);
-e.preventDefault();
+if (e.cancelable) e.preventDefault();
 const ddx = t.clientX - g.x;
-g.s = follow(g.s0, g.u0, ddx);
+show(sAtX(xAt(g.s0) + ddx), g.u0);
 const now = performance.now();
 g.hist.push([now, ddx]);
 while (g.hist.length > 2 && now - g.hist[0][0] > 90) g.hist.shift();
 },
 { passive: false },
 );
-const release = () => {
-if (!g || g.axis !== 'x') return (g = null);
+function release() {
+if (!g || g.axis !== 'x' || !live) return (g = null);
 const h = g.hist;
 let v = 0;
 if (h.length > 1) {
@@ -1649,42 +1689,45 @@ const [ta, xa] = h[0];
 const [tb, xb] = h[h.length - 1];
 if (tb - ta > 0 && performance.now() - tb < 120) v = (xb - xa) / (tb - ta);
 }
-const s = g.s;
+const s = live.s;
 const moved = s - g.s0;
 let K = Math.round(s);
 // a flick, or a drag past 30% of a card that isn't being pulled back, commits to that direction
 if (v < -0.2 || (moved > 0.3 && v < 0.05)) K = Math.ceil(s - 1e-3);
 else if (v > 0.2 || (moved < -0.3 && v > -0.05)) K = Math.floor(s + 1e-3);
 g = null;
-snapTo(Math.max(0, Math.min(n - 1, K)));
-};
-stageEl.addEventListener('touchend', release, { passive: true });
-stageEl.addEventListener('touchcancel', release, { passive: true });
+settleTo(K);
+}
+stage.addEventListener('touchend', release, { passive: true });
+stage.addEventListener('touchcancel', release, { passive: true });
 let w = null;
-stageEl.addEventListener(
+stage.addEventListener(
 'wheel',
 (e) => {
 if (!geo || !geo.slide || e.ctrlKey) return;
-const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stageEl.clientWidth : 1;
+const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stage.clientWidth : 1;
 let dx = e.deltaX * unit;
 const dy = e.deltaY * unit;
 if (e.shiftKey && !dx) dx = dy;
-else if (Math.abs(dx) <= Math.abs(dy)) return;
-if (!dx || (!w && !stuck())) return;
+else if (Math.abs(dx) <= Math.abs(dy)) {
+if (glide) finish();
+return;
+}
+if (!dx || (!w && !live && !stuck())) return;
 e.preventDefault();
 if (!w) {
-stopAnim();
-const u0 = uNow();
-w = { u0, s0: sOfU(u0), acc: 0, s: 0, timer: 0 };
+finish();
+const st = take();
+w = { u0: st.u, s0: st.s, acc: 0, timer: 0 };
 }
 w.acc -= dx;
-w.s = follow(w.s0, w.u0, w.acc);
+show(sAtX(xAt(w.s0) + w.acc), w.u0);
 clearTimeout(w.timer);
 w.timer = setTimeout(() => {
-const { s, acc } = w;
+const { acc } = w;
+const s = live.s;
 w = null;
-const K = Math.abs(acc) < 40 ? Math.round(s) : acc < 0 ? Math.ceil(s - 1e-3) : Math.floor(s + 1e-3);
-snapTo(Math.max(0, Math.min(n - 1, K)));
+settleTo(Math.abs(acc) < 40 ? Math.round(s) : acc < 0 ? Math.ceil(s - 1e-3) : Math.floor(s + 1e-3));
 }, 160);
 },
 { passive: false },
