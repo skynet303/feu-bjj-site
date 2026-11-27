@@ -24,7 +24,7 @@ window.BJJ.brand = {
   hideCompare: true,
   // the academy's own page (the free class, timetable, prices, where we are), from this one: the logo,
   // the shop's last card and the students' door lead back there
-  siteUrl: 'landing/index.html',
+  siteUrl: './',
   // Students' area (js/core/access.js): the home training and the settings open with the academy's
   // password, for its students and the Mestre; the shop stays open. Only the hash of the (temporary)
   // password is here: BJJ.access.hash('<password>'), lower-cased; the password itself is in
