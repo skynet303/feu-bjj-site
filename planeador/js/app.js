@@ -28,6 +28,9 @@
   const ROLE = { top: 'Tu estás por cima', bottom: 'Tu estás por baixo', 'em-pe': 'Em pé, frente a frente' };
   /** where you are, said the way you feel it: in back control nobody is "on top", one has the other's back */
   function roleText(pos, step = P.current(plan)) {
+    if (pos.control === 'roll') return 'Rolamento em curso';
+    if (pos.control === 'truck') return P.indexOf(plan, step) === 0 ? 'Controlas as pernas dele' : 'Ele controla-te as pernas';
+    if (pos.control === 'lower') return 'Em transição';
     if (pos.back !== undefined) return P.indexOf(plan, step) === pos.back ? 'Tens-lhe as costas' : 'Ele tem-te as costas';
     return ROLE[P.roleOf(plan, step)];
   }
@@ -174,7 +177,7 @@
   }
 
   function peek(o) {
-    if (!o || busy || !hoverable) {
+    if (!o || busy || !hoverable || o.m.planOnly) {
       if (ghost) ghost.out = true;
       peekEl.classList.remove('is-on');
       return;
@@ -239,7 +242,9 @@
     }
     let banner = '';
     const attacker = P.threat(step);
-    if (step.end && attacker !== null) {
+    if (step.end && last?.planOnly && step.alt === undefined) {
+      banner = `<span class="banner ${attacker === plan.you ? 'banner--win' : 'banner--warn'}">No plano: ${attacker === plan.you ? 'finalizas · ele bate' : 'ele finaliza · tu bates'}</span>`;
+    } else if (step.end && attacker !== null) {
       banner = attacker === plan.you
         ? '<span class="banner banner--win">Finalizaste · ele bateu</span>'
         : '<span class="banner banner--warn">Ele finalizou-te · bateste</span>';
@@ -287,9 +292,10 @@
       outcome = `<span class="caption__outcome">${happened}: ${esc(last.name)}</span>`;
     }
     const approx = pos.approx ? '<span class="caption__approx">figura aproximada: o GrappleMap não tem esta posição</span>' : '';
-    const role = step.end ? (film ? '' : 'Desfaz o último passo ou toca num passo acima para explorar outro ramo.') : roleText(pos, step);
+    const role = step.end && last?.planOnly ? 'Sem animação · a imagem mostra a posição de partida.'
+      : step.end ? (film ? '' : 'Desfaz o último passo ou toca num passo acima para explorar outro ramo.') : roleText(pos, step);
     caption.innerHTML = `
-      <span class="caption__group">${step.end ? (attacker === null ? 'Fim da sequência' : 'Finalização') : esc(G.groups[pos.group])}</span>
+      <span class="caption__group">${step.end ? (attacker === null ? 'Fim da sequência' : 'Finalização') : pos.control === 'truck' ? 'Controlo das pernas' : esc(G.groups[pos.group])}</span>
       <h1 class="caption__name">${esc(title)}</h1>
       ${outcome}
       <span class="caption__role">${role}</span>
@@ -314,13 +320,14 @@
         : `finalização dele · tens ${plural(o.next.theirs, 'saída', 'saídas')}`;
     }
     const end = `<span class="opt__next">${next}</span>`;
-    const dest = to && to.name !== o.m.name ? `<span class="opt__to">→ ${esc(to.name)}</span>` : '';
+    const dest = o.m.planOnly ? '<span class="opt__to">Sem animação</span>'
+      : to && to.name !== o.m.name ? `<span class="opt__to">→ ${esc(to.name)}</span>` : '';
     const video = o.m.hub ? '<em class="opt__video">▶ vídeo</em>' : '';
     return `
       <button class="opt ${o.mine ? 'opt--mine' : 'opt--theirs'}" data-i="${i}" style="--k:${k.color}">
         <canvas class="opt__thumb" width="96" height="64"></canvas>
         <span class="opt__body">
-          <span class="opt__kind"><i></i>${k.label}${video}</span>
+          <span class="opt__kind"><i></i>${o.m.planOnly ? 'Só no plano' : k.label}${video}</span>
           <b>${esc(o.m.name)}</b>
           ${dest}${end}${warn}
         </span>
@@ -463,7 +470,7 @@
         return `${i ? `<span class="seq__arrow" style="--k:${KINDS[m.kind].color}">→</span>` : ''}
           <button class="seq__step ${i === plan.steps.length - 1 ? 'is-on' : ''} ${m && s.by !== plan.you ? 'is-theirs' : ''}" data-step="${i}">
             <canvas width="64" height="44"></canvas>
-            <span><small>${who}${m ? ` · ${esc(m.name)}${outcome}` : ''}</small><b>${esc(pos.name)}</b></span>
+            <span><small>${who}${m ? ` · ${esc(m.name)}${outcome}` : ''}</small><b>${m?.planOnly && s.alt === undefined ? 'Só no plano' : esc(pos.name)}</b></span>
           </button>`;
       })
       .join('');
@@ -527,11 +534,12 @@
    * How a move is shown, and how long it takes at its own pace, known before it is worked out:
    * GrappleMap moves play their frames (a studio move, timed, with its own speeds; the others get a
    * beat to settle); the others glide into the new pose, or cross-fade when it changes a lot; a move
-   * that doesn't change the pose is made where it is (gm-agency.js apply): a finish (americana,
-   * cross choke) squeezed until he taps, a try stopped there met and pulled back out of (an outcome,
+   * that doesn't change the pose is made where it is (gm-agency.js apply): a hold already secured
+   * until he taps, a try stopped there met and pulled back out of (an outcome,
    * not a move of its own), any other move's grips worked.
    */
   function timing(m, frames, finish) {
+    if (m.planOnly) return { kind: 'still', dur: 900, beat: 0 };
     // beat: the moment a move played on its own gets to settle at the end (a film runs on through it)
     if (!m.glide) {
       const pace = P.pace(m, frames);
@@ -583,7 +591,7 @@
         sample(e) {
           const p = mv.sample(e);
           const left = (1 - e) * c.dur;
-          const t = 1 - left / 2800;
+          const t = 1 - left / Math.min(c.dur, 2800);
           if (t <= 0) return p;
           const pose = Object.assign(p.slice(), { viewYaw: end.viewYaw, viewMix: t * t * (3 - 2 * t) });
           // Gather the cloth only as the hand meets the flap, not during the entry.
@@ -699,7 +707,7 @@
   }
 
   /** fade: from what is on screen into the first position (a sequence just loaded starts right there) */
-  function startFilm({ fade = true } = {}) {
+  function startFilm({ fade = true, returnToPlan = false } = {}) {
     if (busy || player.active || plan.steps.length < 2) return;
     peek(null);
     busy = true;
@@ -712,7 +720,7 @@
       R.aim(cam, shown, { snap: true });
     }
     filmIn = fade && shown && !reduce ? { from: shown, t0: performance.now(), dur: 450 } : null;
-    player.open(film);
+    player.open(film, { returnToPlan });
   }
 
   /** a step of the film on screen: its caption (the move while it plays), and lit in the plan strip */
@@ -784,7 +792,13 @@
   const savedSheet = $('[data-saved-sheet]');
 
   function openStart() {
-    window.PlanStart.open(startSheet, plan, begin);
+    window.PlanStart.open(startSheet, plan, (next, simulate) => {
+      if (!simulate) return begin(next);
+      plan = next;
+      cam.yaw = cam.zoom = null;
+      renderSeq();
+      startFilm({ fade: false, returnToPlan: true });
+    }, KINDS);
   }
 
   function openSaved() {

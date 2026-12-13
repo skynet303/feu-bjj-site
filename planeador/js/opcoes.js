@@ -13,6 +13,7 @@
 
   function score(o) {
     const m = o.m;
+    if (m.planOnly) return -100 + (m.rank || 0) / 100;
     let s = m.rank || 0;
     if (!m.glide) s += 45;
     else if (!String(m.src || '').startsWith('bjjgraph')) s += 25;
@@ -29,7 +30,7 @@
     const out = [];
     const room = (o) => !o.m.fin || out.filter((x) => x.m.fin).length < MAX_FINISHES;
     KIND_ORDER.forEach((kind) => {
-      const best = byScore.find((o) => o.m.kind === kind && room(o));
+      const best = byScore.find((o) => !o.m.planOnly && o.m.kind === kind && room(o));
       if (best && out.length < k) out.push(best);
     });
     byScore.forEach((o) => {
@@ -70,7 +71,7 @@
       ul.innerHTML = shown
         .map((o) => {
           const k = kinds[o.m.kind];
-          const to = o.m.to ? positions[o.m.to].name : 'Finaliza: fim da sequência';
+          const to = o.m.planOnly ? 'Só no plano · sem animação' : o.m.to ? positions[o.m.to].name : 'Finaliza: fim da sequência';
           const odds = o.m.succ ? ` · êxito ${o.m.succ}%` : '';
           return `<li><button data-pick="${all.indexOf(o)}" style="--k:${k.color}">
               <span class="all-opts__kind"><i></i>${k.label}${o.m.hub ? ' · ▶ vídeo' : ''}${o.m.glide ? '' : ' · animação'}</span>

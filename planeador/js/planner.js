@@ -33,6 +33,8 @@
   /** a move re-made while the page is open (studio-merge.js refresh): its frames are read again */
   const forget = (id) => delete frames[id];
   const byId = Object.fromEntries(G.moves.map((m) => [m.id, m]));
+  // Old concluding notes are replayable, but never offered as current actions.
+  for (const [id, replacement] of Object.entries(G.replaced || {})) byId[id] = replacement.note;
 
   /** World index of pose slot 0. Saved youTop is this slot, not a physical height. */
   const topWorld = (R) => (R.s ? 1 : 0);
@@ -247,7 +249,7 @@
       const lower = trunkY(pose[id], 1 - me) - trunkY(pose[id], me);
       if (Math.abs(lower) > 0.25) return lower > 0 ? 'bottom' : 'top';
     }
-    return me === Number(reversed.has(id)) ? 'top' : 'bottom';
+    return me === (pos.upper ?? Number(reversed.has(id))) ? 'top' : 'bottom';
   }
   function roleOf(plan, step = current(plan)) {
     return roleAt(step.node, indexOf(plan, step));
@@ -304,7 +306,12 @@
       const m = byId[id];
       const step = current(plan);
       if (!m || step.end || m.from !== step.node) break;
-      if (alt !== undefined && m.alt && m.alt[Number(alt)]) advanceAlt(plan, m, Number(alt));
+      const replacement = G.replaced?.[id];
+      if (replacement?.path && alt === undefined) {
+        // The saved shortcut used to finish halfway through a roll. Expand the
+        // setup in memory; keep storage unchanged until the visitor saves.
+        for (const move of replacement.path) advance(plan, byId[move]);
+      } else if (alt !== undefined && m.alt && m.alt[Number(alt)]) advanceAlt(plan, m, Number(alt));
       else advance(plan, m);
     }
     return plan;

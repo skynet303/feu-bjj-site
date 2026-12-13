@@ -1019,6 +1019,7 @@ html.is-orbiting * {
   transition: opacity 0.35s ease;
 }
 body.is-film .side-label,
+body.is-film .view__hint,
 body.is-film .peek,
 body.is-film .seq-play {
   opacity: 0;
@@ -1456,6 +1457,7 @@ body.is-film .seq-play {
   .opts {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     padding: 12px;
     pointer-events: auto;
@@ -1464,7 +1466,9 @@ body.is-film .seq-play {
   .opts[data-density] .opt {
     position: relative;
     width: 100%;
+    min-width: 0;
   }
+  .opt__to { white-space: normal; overflow-wrap: anywhere; }
   .opts .opt--theirs {
     border-right-width: 1px;
     border-left: 4px solid var(--k);

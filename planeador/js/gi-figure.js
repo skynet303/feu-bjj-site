@@ -85,7 +85,8 @@
         const { actor, hand, w } = lapel;
         const { J, NJ } = window.GMM;
         const k = 3 * (actor * NJ + (hand ? J.RightHand : J.LeftHand));
-        grips = [{ pl: 1 - actor, g: 'jacket', i: window.GiGarments.upperLapel(1 - hand), at: p.subarray(k, k + 3), w, give: 0.02 }];
+        const flap = lapel.same ? hand : 1 - hand;
+        grips = [{ pl: 1 - actor, g: 'jacket', i: window.GiGarments.upperLapel(flap), at: p.subarray(k, k + 3), w, give: 0.02 }];
       }
       [0, 1].forEach(pl => at(pl).gi.hold(grips.filter(h => h.pl === pl)));
       rigs = [0, 1].map((pl) => {

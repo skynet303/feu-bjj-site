@@ -26,7 +26,7 @@
     { id: 'costas', title: 'Ir às costas', kind: 'back', test: (m) => m.kind === 'back' },
     { id: 'rolar', title: 'Rolar, rodar e inverter', kind: 'escape', test: (m) => SPIN.test(m.name) && m.kind !== 'sub' },
     { id: 'pernas', title: 'Ataques às pernas', kind: 'sub', test: (m) => m.kind === 'sub' && LEGS.test(m.name) },
-    { id: 'fin', title: 'Finalizações', kind: 'sub', test: (m) => m.kind === 'sub' && m.fin },
+    { id: 'fin', title: 'Finalizações', kind: 'sub', test: (m) => m.kind === 'sub' && P.endsAt(m) },
   ];
   // which lists come first, by where you are
   const FAMILY_ORDER = {
@@ -111,9 +111,10 @@
       const s = q.pop();
       if (s !== best.get(key(s.p, s.me))) continue;
       for (const m of from[s.p] || []) {
-        if (!m.to || m.fin) continue;
+        if (!m.to || P.endsAt(m)) continue;
         const mine = sideOf(m) === s.me;
-        if (!mine && !REACTIONS.has(m.kind)) continue;
+        if (!mine && (!REACTIONS.has(m.kind) || /backwards:/.test(m.src) ||
+          (G.positions[s.p].control === 'roll' && G.positions[m.to].control === 'truck'))) continue;
         const me = mine ? landOf(m) : 1 - landOf(m);
         if (!mine && !reaction(role(s.p, s.me), role(m.to, me))) continue;
         const cost = s.cost + (mine ? COST.mine : COST.his) + (m.glide ? COST.glide : 0) + (caught(m.to, me) ? COST.danger : 0);
@@ -157,7 +158,7 @@
     if (bad) add('fugir', 'Fugir', 'escape', (p, me, pos) => guard(p, me, pos) || (half(p, me, pos) && role(p, me) === 'baixo') || ['cima', 'em-pe', 'costas'].includes(role(p, me)));
     if (here !== 'cima' && here !== 'costas') {
       const label = here === 'em-pe' ? 'Derrubá-lo' : here === 'costas-dele' ? 'Fugir e ficar por cima' : 'Raspar e ficar por cima';
-      add('cima', label, here === 'em-pe' ? 'takedown' : 'sweep', (p, me, pos) => role(p, me) === 'cima' && pos.group !== 'finalizacao');
+      add('cima', label, here === 'em-pe' ? 'takedown' : 'sweep', (p, me, pos) => role(p, me) === 'cima' && pos.group !== 'finalizacao' && !pos.control);
     }
     if (here === 'cima' && ['guarda', 'meia-guarda', 'passagem'].includes(group0)) {
       add('passar', 'Passar a guarda', 'pass', (p, me, pos) => role(p, me) === 'cima' && ['cem-quilos', 'montada'].includes(pos.group));
@@ -204,15 +205,20 @@
     for (const id of FAMILY_ORDER[here]) {
       const fam = FAMILIES.find((f) => f.id === id);
       const seen = new Set();
-      for (const s of all) {
+      // Never bury the player's direct options. Among routes requiring a setup,
+      // prefer a real recording to an unanimated note of the same technique.
+      const choices = all.flatMap(s => (from[s.p] || []).filter(m => sideOf(m) === s.me && m.to && fam.test(m))
+        .map(m => ({ s, m })));
+      const tier = ({s, m}) => s === start ? 0 : m.planOnly ? 3 : m.glide ? 2 : 1;
+      choices.sort((a, b) => tier(a) - tier(b));
+      for (const { s, m } of choices) {
         if (seen.size >= PER_FAMILY) break;
-        for (const m of from[s.p] || []) {
-          if (seen.size >= PER_FAMILY || sideOf(m) !== s.me || !m.to || !fam.test(m) || seen.has(m.name)) continue;
-          seen.add(m.name);
-          // a finish that only says "Finalizar" is named after where it is done
-          const label = m.name === 'Finalizar' ? `Finalizar: ${lc(G.positions[s.p].name)}` : m.name;
-          list.push({ id, section: id, title: fam.title, label, kind: m.kind, route: [...routeTo(s), { m, mine: true }], to: { p: m.to, me: landOf(m) } });
-        }
+        if (seen.has(m.name)) continue;
+        seen.add(m.name);
+        // a finish that only says "Finalizar" is named after where it is done
+        const label = m.name === 'Finalizar' ? `Finalizar: ${lc(G.positions[s.p].name)}` : m.name;
+        list.push({ id, section: id, title: fam.title, label: label + (m.planOnly ? ' · só no plano' : ''),
+          kind: m.kind, route: [...routeTo(s), { m, mine: true }], to: { p: m.to, me: landOf(m) } });
       }
     }
     return list;
@@ -273,7 +279,7 @@
           const route = routeTo(s);
           const kind = kinds[route[route.length - 1].m.kind];
           return `<li><button data-place="${places.indexOf(s)}" style="--k:${kind.color}">
-              <span class="all-opts__kind"><i></i>${esc(G.groups[G.positions[s.p].group])} · ${ROLE_TEXT[role(s.p, s.me)]} · ${steps(route.length)}${theirs(route)}</span>
+              <span class="all-opts__kind"><i></i>${esc(G.groups[G.positions[s.p].group])} · ${G.positions[s.p].control ? (s.me ? 'a defender' : 'em controlo') : ROLE_TEXT[role(s.p, s.me)]} · ${steps(route.length)}${theirs(route)}</span>
               <b>${esc(G.positions[s.p].name)}</b><small>${preview(route)}</small></button></li>`;
         })
         .join('') || '<li class="all-opts__none">Nenhuma posição com esse filtro.</li>';

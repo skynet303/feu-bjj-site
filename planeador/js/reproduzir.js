@@ -309,10 +309,10 @@
     });
 
     // ---------------------------------------------------------------- open, play, close
-    function open(film, { autoplay = true } = {}) {
+    function open(film, { autoplay = true, returnToPlan = false } = {}) {
       if (timer) clearTimeout(timer);
       timer = 0;
-      f = { ...film, ...lay(film), clips: [], ready: 0, t: 0, playing: false, wants: autoplay, said: '' };
+      f = { ...film, ...lay(film), clips: [], ready: 0, t: 0, playing: false, wants: autoplay, said: '', returnToPlan };
       // the moves already worked out (played live just now) are ready at once
       while (!allReady() && f.build.ready && f.build.ready(f.ready + 1, poseOf(f.ready))) buildNext();
       if (allReady() && f.wants) {
@@ -352,6 +352,12 @@
           if (loop) {
             f.t = 0;
             onLoop();
+          } else if (f.returnToPlan) {
+            // The generated roll is now a normal editable sequence. Return a
+            // frame for this tick even though the film was closed by it.
+            const pose = poseOf(f.n - 1);
+            close();
+            return { pose };
           } else {
             f.t = f.total;
             f.playing = false;
