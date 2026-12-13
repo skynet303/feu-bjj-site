@@ -1,0 +1,1744 @@
+/* Planeador de sequências - FEU look: gi-white weave, ink, FEU red, serif display. */
+:root {
+  --bg: #f6f2eb;
+  --card: #fffdf9;
+  --text: #141211;
+  --muted: #5e5852;
+  --faint: #8f877f;
+  --line: rgba(18, 12, 8, 0.1);
+  --line-2: rgba(18, 12, 8, 0.2);
+  --red: #d90e14;
+  --display: 'Bodoni 72', Didot, 'Bodoni MT', 'Libre Bodoni', 'Playfair Display', Georgia, serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 18px 40px -28px rgba(60, 30, 10, 0.55);
+  --shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 26px 50px -28px rgba(60, 30, 10, 0.6);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  overflow: hidden;
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1000px 560px at 90% -12%, rgba(217, 14, 20, 0.07), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(60, 40, 20, 0.018) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(60, 40, 20, 0.018) 0 2px, transparent 2px 5px);
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 650;
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: border-color 0.2s, box-shadow 0.3s ease;
+}
+.btn:hover {
+  border-color: var(--line-2);
+}
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.btn--primary {
+  color: #fff;
+  background: linear-gradient(135deg, #e8181f, #b10a10);
+  border-color: transparent;
+  box-shadow: 0 8px 20px -10px rgba(217, 14, 20, 0.6);
+}
+
+/* ---------------------------------------------------------------- header */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px clamp(14px, 3vw, 32px);
+  border-bottom: 1px solid var(--line);
+  background: rgba(246, 242, 235, 0.86);
+}
+.top__logo {
+  height: 40px;
+}
+.top__title b {
+  display: block;
+  font-family: var(--display);
+  font-size: 22px;
+}
+.top__title span {
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.top__actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* ---------------------------------------------------------------- plan strip */
+.seq {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 70px;
+  padding: 8px clamp(14px, 3vw, 32px);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.seq__step {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 5px 12px 5px 5px;
+  text-align: left;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s, box-shadow 0.45s ease, opacity 0.3s;
+}
+.seq__step > span {
+  min-width: 0;
+}
+.seq__step canvas {
+  width: 64px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+  background: #efe9de;
+}
+.seq__step small {
+  display: block;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--red);
+}
+.seq__step.is-theirs small {
+  color: var(--muted);
+}
+.seq__step b {
+  display: block;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seq__step:not(.is-on) {
+  opacity: 0.78;
+}
+.seq__step:hover {
+  opacity: 1;
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-hover);
+}
+.seq__step.is-on {
+  border-color: #141211;
+  box-shadow: 0 0 0 3px rgba(217, 14, 20, 0.12), var(--shadow);
+}
+.seq__arrow {
+  flex: none;
+  font-weight: 800;
+  color: var(--k);
+}
+
+/* ---------------------------------------------------------------- board */
+.board {
+  position: relative;
+  overflow: hidden;
+}
+.links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.link {
+  fill: none;
+  stroke: var(--k);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.55;
+  transition: stroke-dashoffset 0.8s var(--ease), opacity 0.35s ease, stroke-width 0.3s ease;
+}
+.link--theirs {
+  stroke-dasharray: 0.012 0.012;
+}
+.link.is-in {
+  stroke-dashoffset: 0;
+}
+.link--theirs.is-in {
+  stroke-dashoffset: 0;
+}
+.link.is-hover,
+.link.is-chosen {
+  opacity: 1;
+  stroke-width: 3.5;
+}
+.links.is-moving .link:not(.is-chosen) {
+  opacity: 0;
+}
+
+.center {
+  position: absolute;
+  left: 50%;
+  /* the block is only the canvas, so this offset never changes with the caption.
+     It sits a little above the middle to leave room under the figures for a banner,
+     a video link or the "e se" branches */
+  top: calc(50% - 72px);
+  width: min(46vw, 560px);
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.center__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92%;
+  aspect-ratio: 1.6;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 253, 249, 0.95), rgba(255, 253, 249, 0.6) 60%, transparent);
+  pointer-events: none;
+}
+/* caption and the hover line sit under the figures but do not count towards the centred
+   block, so a shorter title mid-move or a banner, video link or branch row cannot shift
+   the canvas, the camera button or the option cards */
+.under {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: -6px;
+}
+.stage {
+  position: relative;
+}
+/* the live view turns by hand (orbita.js): grab it anywhere on the figures */
+.live {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.45;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.live:focus-visible {
+  border-radius: 18px;
+  box-shadow: 0 0 0 2px rgba(217, 14, 20, 0.28);
+}
+html.is-orbiting,
+html.is-orbiting * {
+  cursor: grabbing !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* the hint and "Repor vista" share the top centre of the view and cross-fade */
+.view {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.view > * {
+  grid-area: 1 / 1;
+}
+.view__hint,
+.view__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s var(--ease),
+    visibility 0s linear 0.5s,
+    border-color 0.3s ease,
+    box-shadow 0.45s ease;
+}
+.view svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.view__hint {
+  color: var(--faint);
+}
+.view__reset {
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+.view__reset:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-hover);
+}
+.view__hint.is-on,
+.view__reset.is-on {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+/* "Modelo 3D" (modelo3d.js): just the cube, a quiet square in the board's bottom-left corner, well away from
+   the figures (that corner stays clear of the option cards at every window size; the top ones carry the side
+   labels). Hovering or focusing it opens it sideways, over the empty mat, to say "Modelo 3D"; clicking turns
+   the 3D fighters on and off, and it stays ink-filled while they are on. Nothing else moves for it: it is
+   placed absolutely, and modelo3d.js measures the open width (--m3d-open) so the width travels between two
+   real lengths instead of snapping (a width can't transition to `auto`). */
+.model3d {
+  --m3d: 34px;
+  /* the shadow's two layers (a light rim inside, a drop under) keep their count in every state, so any
+     change between states fades instead of snapping; the states only change these two values. The drops
+     stay short on purpose: the board clips at its edge 16px under the square, and a longer tail (it was
+     still ~4/255 there) showed as a faint straight line under the opened label */
+  --m3d-rim: rgba(255, 255, 255, 0.7);
+  --m3d-drop: 0 6px 14px -10px rgba(60, 30, 10, 0.42);
+  --m3d-drop-open: 0 8px 18px -12px rgba(60, 30, 10, 0.5);
+  position: absolute;
+  /* the page's own gutter (as the header and the plan strip), and the film bar's bottom edge */
+  left: clamp(14px, 3vw, 32px);
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  width: var(--m3d);
+  height: var(--m3d);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--muted);
+  background: rgba(255, 253, 249, 0.92);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 var(--m3d-rim) inset, var(--m3d-drop);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    width 0.5s var(--ease),
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.45s ease,
+    opacity 0.3s ease;
+}
+.model3d[hidden] {
+  display: none;
+}
+/* the cube sits centred in the square (inside its 1px border) and stays put while the label opens beside it */
+.model3d__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--m3d) - 2px);
+  height: 100%;
+}
+.model3d svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.model3d__label {
+  flex: none;
+  padding-right: 13px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+/* open: by hover (mouse and trackpad only, so a tap on a phone never leaves it stuck open), by keyboard focus,
+   or for a moment when modelo3d.js says so (a tap, or "couldn't load") */
+.model3d:focus-visible,
+.model3d.is-peeking {
+  --m3d-drop: var(--m3d-drop-open);
+  width: var(--m3d-open, 124px);
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.model3d:focus-visible {
+  outline: 2px solid rgba(217, 14, 20, 0.4);
+  outline-offset: 2px;
+}
+.model3d:focus-visible .model3d__label,
+.model3d.is-peeking .model3d__label {
+  opacity: 1;
+  transition: opacity 0.3s ease 0.1s;
+}
+@media (hover: hover) {
+  .model3d:hover {
+    --m3d-drop: var(--m3d-drop-open);
+    width: var(--m3d-open, 124px);
+    color: var(--text);
+    border-color: var(--line-2);
+  }
+  .model3d:hover .model3d__label {
+    opacity: 1;
+    transition: opacity 0.3s ease 0.1s;
+  }
+}
+/* after the open states, so it wins while they are on screen: filled ink, white cube and name (the rim
+   dims, or it shows as a second line along the top of the dark fill) */
+.model3d.is-on,
+.model3d.is-on:focus-visible,
+.model3d.is-on.is-peeking {
+  --m3d-rim: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  background: var(--text);
+  border-color: var(--text);
+}
+@media (hover: hover) {
+  .model3d.is-on:hover {
+    --m3d-rim: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    background: var(--text);
+    border-color: var(--text);
+  }
+}
+/* fingers need a bigger target than a pointer does */
+@media (pointer: coarse) {
+  .model3d {
+    --m3d: 40px;
+  }
+}
+.model3d.is-loading {
+  animation: model3dLoading 1.1s ease-in-out infinite alternate;
+}
+@keyframes model3dLoading {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+/* the 3D fighters' quality: an "HD" square stacked just above the cube, the same size and states (ink-filled
+   while it's "alta", its name opening sideways over the empty mat). It is only there while the 3D fighters are
+   on: it fades and rises in, and back out, without moving anything else (placed absolutely, like the cube) */
+.model3d--quality {
+  bottom: calc(16px + var(--m3d) + 8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition:
+    width 0.5s var(--ease),
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.45s ease,
+    opacity 0.35s ease,
+    transform 0.45s var(--ease),
+    visibility 0s linear 0.35s;
+}
+.model3d--quality.is-shown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition-delay: 0s;
+}
+.model3d__hd {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+/* the last frame of one renderer, fading out over the other's first (the "Modelo 3D" swap) */
+.live-swap {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.live-swap.is-fading {
+  transition: opacity 0.45s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .model3d.is-loading {
+    animation: none;
+    opacity: 0.7;
+  }
+  /* opens and closes at once (the hover rules above set their own label timing, hence the !important) */
+  .model3d,
+  .model3d * {
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+}
+.caption {
+  position: relative;
+}
+.caption__group {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.caption__name {
+  margin: 2px 0 2px;
+  font-family: var(--display);
+  font-size: clamp(26px, 2.6vw, 36px);
+  line-height: 1.08;
+  animation: capIn 0.5s var(--ease);
+}
+.caption__name.is-moving {
+  color: var(--muted);
+}
+.caption__role {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+@keyframes capIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.caption__video {
+  display: block;
+  width: fit-content;
+  margin: 8px auto 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(217, 14, 20, 0.3);
+}
+.caption__video:hover {
+  border-bottom-color: var(--red);
+}
+.peek {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: min(520px, 100%);
+  margin: 10px 0 0 max(-260px, -50%);
+  pointer-events: none;
+  font-size: 13px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.peek.is-on {
+  opacity: 1;
+}
+.peek b {
+  color: var(--text);
+}
+.peek__mine {
+  color: #8a1015;
+}
+.banner {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+.banner--win {
+  color: #fff;
+  background: var(--red);
+}
+.banner--warn {
+  color: #7a5200;
+  background: #fdf3d4;
+  border: 1px solid #efd27e;
+}
+
+.side-label {
+  position: absolute;
+  top: 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.side-label--mine {
+  right: clamp(14px, 3vw, 32px);
+  color: var(--red);
+}
+.side-label--theirs {
+  left: clamp(14px, 3vw, 32px);
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- option cards */
+.opts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.opt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 268px;
+  padding: 7px 12px 7px 7px;
+  text-align: left;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  transition:
+    transform 0.6s var(--ease),
+    opacity 0.4s ease,
+    box-shadow 0.45s ease,
+    border-color 0.3s ease;
+}
+.opt--mine {
+  border-left: 4px solid var(--k);
+}
+.opt--theirs {
+  border-right: 4px solid var(--k);
+  background: rgba(255, 253, 249, 0.82);
+}
+.opt:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-hover);
+}
+.opt--mine:hover {
+  border-left-color: var(--k);
+}
+.opt--theirs:hover {
+  border-right-color: var(--k);
+}
+.opt__thumb {
+  width: 96px;
+  height: 64px;
+  flex: none;
+  border-radius: 11px;
+  background: #efe9de;
+}
+.opt__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.opt__kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k);
+}
+.opt__kind i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.opt b {
+  font-family: var(--display);
+  font-size: 16.5px;
+  line-height: 1.15;
+}
+.opt__to {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.opt__next {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.opt__warn {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9a5a00;
+}
+.opt--more {
+  justify-content: center;
+  min-height: 52px;
+  border-style: dashed;
+  background: rgba(255, 253, 249, 0.7);
+}
+.opt--more b {
+  font-size: 15px;
+}
+/* "Quero…": not a move but the way to any of them (rotas.js) */
+.opt--quero {
+  min-height: 52px;
+  padding-left: 14px;
+  border-style: dashed;
+  border-color: rgba(217, 14, 20, 0.35);
+  background: rgba(255, 250, 247, 0.92);
+}
+.opt--quero:hover {
+  border-color: rgba(217, 14, 20, 0.6);
+}
+.opt--quero b {
+  font-size: 15.5px;
+}
+.quero__head {
+  margin: 16px 0 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.all-opts.quero__goals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: none;
+  overflow: visible;
+}
+@media (max-width: 640px) {
+  .all-opts.quero__goals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.quero__goals button {
+  height: 100%;
+}
+.quero__dest {
+  font-weight: 650;
+  color: var(--text);
+}
+.quero__sub {
+  margin: 12px 0 0;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+}
+.branches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.branches button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  transition: border-color 0.2s, box-shadow 0.4s ease;
+}
+.branches button:hover {
+  border-color: #141211;
+  box-shadow: var(--shadow-hover);
+}
+.branches small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.caption__outcome {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #9a5a00;
+}
+.caption__approx {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.sheet__card--list {
+  width: min(680px, 100%);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 8px;
+}
+.filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  background: #fbf8f2;
+  border: 1px solid var(--line);
+}
+.filters button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.filters button.is-on {
+  color: #fff;
+  background: #141211;
+  border-color: #141211;
+}
+.search {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  font: inherit;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: #fffdf9;
+}
+.all-opts {
+  display: grid;
+  gap: 6px;
+  max-height: min(52vh, 520px);
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.all-opts button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border-radius: 12px;
+  background: #fbf8f2;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--k);
+  transition: border-color 0.2s, box-shadow 0.4s ease;
+}
+.all-opts button:hover {
+  box-shadow: var(--shadow-hover);
+}
+.all-opts__kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k);
+}
+.all-opts__kind i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.all-opts b {
+  font-family: var(--display);
+  font-size: 16px;
+}
+.all-opts small {
+  color: var(--muted);
+}
+.all-opts__none {
+  padding: 12px;
+  color: var(--faint);
+}
+.opt__video {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+/* many options on one side: compact cards, then name-only cards, so they all fit the arc */
+.opts[data-density='compact'] .opt {
+  width: 246px;
+  padding: 5px 10px 5px 5px;
+}
+.opts[data-density='compact'] .opt__thumb {
+  width: 72px;
+  height: 48px;
+}
+.opts[data-density='compact'] .opt__to,
+.opts[data-density='mini'] .opt__to,
+.opts[data-density='mini'] .opt__next {
+  display: none;
+}
+.opts[data-density='compact'] .opt b {
+  font-size: 15px;
+}
+.opts[data-density='mini'] .opt {
+  width: 232px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 12px;
+}
+.opts[data-density='mini'] .opt__thumb {
+  width: 54px;
+  height: 36px;
+  border-radius: 8px;
+}
+.opts[data-density='mini'] .opt b {
+  font-size: 14px;
+}
+.opts[data-density='mini'] .opt__warn {
+  font-size: 10.5px;
+}
+.opt.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.opts__head {
+  display: none;
+}
+.opt.is-chosen {
+  border-color: #141211;
+  box-shadow: 0 0 0 4px rgba(217, 14, 20, 0.14), var(--shadow-hover);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- the sequence played (reproduzir.js) */
+/* the plan strip and, beside it (not over it: nothing scrolls under it), the sequence's play control */
+.seqbar {
+  display: flex;
+  align-items: center;
+  padding-left: clamp(14px, 3vw, 32px);
+}
+.seqbar .seq {
+  flex: 1;
+  min-width: 0;
+  padding-left: 14px;
+  /* steps scrolled out of view melt into the edges (inside the strip's own padding, so a step that
+     isn't scrolled is never touched) instead of being cut off right against the play control */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+/* a media control: round, ink glass over the mat, the play mark a touch right of centre (it looks
+   centred that way); there before the first move, faded, so the strip never moves when it comes on */
+.media {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(20, 18, 17, 0.62);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 24px -12px rgba(20, 10, 5, 0.6);
+  transition:
+    transform 0.3s var(--ease),
+    background-color 0.3s ease,
+    box-shadow 0.4s ease,
+    opacity 0.35s ease;
+}
+.media svg {
+  width: 48%;
+  height: 48%;
+  fill: currentColor;
+}
+.media svg.play {
+  margin-left: 6%;
+}
+.media:hover:not(:disabled) {
+  transform: scale(1.07);
+  background-color: rgba(20, 18, 17, 0.76);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 4px rgba(217, 14, 20, 0.12), 0 14px 28px -12px rgba(20, 10, 5, 0.7);
+}
+.media:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.media:focus-visible {
+  outline: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 3px rgba(217, 14, 20, 0.4), 0 10px 24px -12px rgba(20, 10, 5, 0.6);
+}
+.media:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+.seq-play {
+  width: 46px;
+  height: 46px;
+}
+/* while it plays, the board is the film: no cards, links or labels (they fade), the strip its chapters */
+.side-label {
+  transition: opacity 0.35s ease;
+}
+body.is-film .side-label,
+body.is-film .peek,
+body.is-film .seq-play {
+  opacity: 0;
+  pointer-events: none;
+}
+.player {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(680px, calc(100% - 28px));
+  padding: 7px 10px 7px 7px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.96);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 24px 50px -26px rgba(60, 30, 10, 0.55);
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, 18px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.5s var(--ease),
+    visibility 0s linear 0.5s;
+}
+.player.is-on {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
+}
+.player[hidden] {
+  display: none;
+}
+.player svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.player svg .fill {
+  fill: currentColor;
+  stroke: none;
+}
+.player__play {
+  width: 44px;
+  height: 44px;
+  background-color: rgba(20, 18, 17, 0.8);
+}
+/* getting the moves ready before it plays: a ring turning round the button */
+.player__play::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.player.is-preparing .player__play::after {
+  border-color: rgba(217, 14, 20, 0.18);
+  border-top-color: var(--red);
+  opacity: 1;
+  animation: plSpin 0.85s linear infinite;
+}
+@keyframes plSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.player__track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+.player__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(20, 18, 17, 0.1);
+  transition: box-shadow 0.3s ease;
+}
+.player__track:focus-visible .player__rail {
+  box-shadow: 0 0 0 3px rgba(217, 14, 20, 0.22);
+}
+.player__buffer,
+.player__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+.player__buffer {
+  background: rgba(20, 18, 17, 0.14);
+  transition: width 0.45s ease;
+}
+.player__fill {
+  background: var(--red);
+}
+/* a mark where each step is reached */
+.player__ticks i {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 10px;
+  margin: -5px 0 0 -1px;
+  border-radius: 1px;
+  background: rgba(20, 18, 17, 0.32);
+  pointer-events: none;
+}
+.player__head {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--red);
+  box-shadow: 0 2px 6px rgba(40, 20, 10, 0.25);
+  pointer-events: none;
+  transition: transform 0.25s var(--ease);
+}
+.player__track:hover .player__head,
+.player.is-seeking .player__head {
+  transform: scale(1.2);
+}
+/* waiting for the next move to be worked out */
+.player__tip {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: #fff;
+  background: #141211;
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.player__tip.is-on {
+  opacity: 1;
+}
+.player__time {
+  flex: none;
+  min-width: 76px;
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--muted);
+}
+.player__btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.player__btn:hover {
+  color: var(--text);
+  background: rgba(20, 18, 17, 0.06);
+}
+.player__btn.is-on {
+  color: var(--red);
+  background: rgba(217, 14, 20, 0.1);
+}
+.btn.saved__play {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background-color: rgba(20, 18, 17, 0.62);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* ---------------------------------------------------------------- legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  padding: 8px 14px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.legend__credit {
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------- sheets */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(22, 14, 10, 0.42);
+  animation: sheetIn 0.35s ease;
+}
+.sheet[hidden] {
+  display: none;
+}
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+  }
+}
+.sheet__card {
+  width: min(760px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 22px 24px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 40px 80px -40px rgba(20, 10, 5, 0.6);
+  animation: cardIn 0.5s var(--ease);
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+.sheet__card h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 30px;
+}
+.sheet__card p {
+  margin: 6px 0 14px;
+  color: var(--muted);
+}
+.starts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fbf8f2;
+  border: 1px solid var(--line);
+  transition: border-color 0.2s, box-shadow 0.45s ease;
+}
+.start canvas {
+  width: 100%;
+  height: 96px;
+}
+.start b {
+  font-size: 13.5px;
+}
+.start:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-hover);
+}
+.start.is-on {
+  border-color: #141211;
+  box-shadow: 0 0 0 3px rgba(217, 14, 20, 0.14);
+}
+.roles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-weight: 650;
+}
+.roles[hidden] {
+  display: none;
+}
+.roles button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #fbf8f2;
+  border: 1px solid var(--line);
+}
+.roles button.is-on {
+  color: #fff;
+  background: #141211;
+  border-color: #141211;
+}
+.sheet__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.saved li {
+  display: flex;
+  gap: 8px;
+}
+.saved__load {
+  flex: 1;
+  padding: 10px 14px;
+  text-align: left;
+  border-radius: 14px;
+  background: #fbf8f2;
+  border: 1px solid var(--line);
+}
+.saved__load small {
+  display: block;
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------- narrow screens: stack */
+@media (max-width: 900px) {
+  body {
+    overflow: auto;
+    grid-template-rows: auto auto auto auto;
+  }
+  .top {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .top__logo {
+    height: 34px;
+  }
+  .top__title b {
+    font-size: 19px;
+  }
+  .top__title span {
+    display: none;
+  }
+  .top__actions {
+    width: 100%;
+    margin-left: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .top__actions .btn {
+    flex: none;
+    padding: 0 12px;
+  }
+  .top__actions .btn--primary {
+    margin-left: auto;
+  }
+  .btn__long {
+    display: none;
+  }
+  .opts__head {
+    display: block;
+    margin: 10px 2px 0;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+  .opts__head--theirs {
+    color: var(--muted);
+  }
+  .board {
+    overflow: visible;
+  }
+  .links,
+  .side-label,
+  .peek {
+    display: none;
+  }
+  /* the cards stack below the figures here, so the bottom of the board is no corner: it goes to the top of the
+     view, level with the camera hint's row */
+  .model3d {
+    top: 2px;
+    bottom: auto;
+  }
+  /* (the quality square goes under the cube there, the view's top-left corner growing down) */
+  .model3d--quality {
+    top: calc(2px + var(--m3d) + 6px);
+    bottom: auto;
+  }
+  .center {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    transform: none;
+    padding: 0 12px;
+  }
+  .under {
+    position: static;
+    margin-top: 0;
+  }
+  .caption {
+    margin-top: -6px;
+  }
+  /* the page scrolls here: a drag that starts upwards or downwards scrolls it, sideways turns the view */
+  .live {
+    touch-action: pan-y pinch-zoom;
+  }
+  .opts {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    pointer-events: auto;
+  }
+  .opt,
+  .opts[data-density] .opt {
+    position: relative;
+    width: 100%;
+  }
+  .opts .opt--theirs {
+    border-right-width: 1px;
+    border-left: 4px solid var(--k);
+  }
+  .starts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* the page scrolls here: the film's bar stays at the bottom of the screen, and the cards go */
+  .player {
+    position: fixed;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .player__time {
+    min-width: 0;
+    font-size: 11.5px;
+  }
+  body.is-film .opts {
+    display: none;
+  }
+  body.is-film {
+    padding-bottom: 84px;
+  }
+}
+
+/* ---------------------------------------------------------------- moves to the Estúdio and back (planeador-estudio.js) */
+/* the square at the strip's end: a pencil whose name opens on hover beside it, over the strip's faded edge, so
+   nothing moves; the bar of what to do with the moves picked and its notes float over the top of the board */
+.seqbar {
+  position: relative;
+  padding-right: clamp(14px, 3vw, 32px);
+}
+.seq-studio {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: 10px;
+  padding: 0;
+  border-radius: 11px;
+  font: inherit;
+  color: var(--muted);
+  background: rgba(255, 253, 249, 0.92);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 6px 14px -10px rgba(60, 30, 10, 0.42);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.45s ease, opacity 0.35s ease;
+}
+.seq-studio svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.seq-studio__label {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--text);
+  background: rgba(255, 253, 249, 0.97);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 8px 18px -12px rgba(60, 30, 10, 0.5);
+  opacity: 0;
+  transform: translate(6px, -50%);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.4s var(--ease);
+}
+@media (hover: hover) {
+  .seq-studio:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--line-2);
+  }
+  .seq-studio:hover:not(:disabled) .seq-studio__label {
+    opacity: 1;
+    transform: translate(0, -50%);
+    transition: opacity 0.3s ease 0.08s, transform 0.4s var(--ease);
+  }
+}
+.seq-studio:focus-visible {
+  outline: 2px solid rgba(217, 14, 20, 0.4);
+  outline-offset: 2px;
+}
+.seq-studio:focus-visible .seq-studio__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.seq-studio.is-on {
+  color: #fff;
+  background: #141211;
+  border-color: #141211;
+}
+.seq-studio:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+body.is-film .seq-studio {
+  opacity: 0;
+  pointer-events: none;
+}
+.seqpick {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: clamp(14px, 3vw, 32px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: rgba(255, 253, 249, 0.97);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-hover);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.25s ease, transform 0.4s var(--ease), visibility 0s linear 0.4s;
+}
+body.is-picking .seqpick {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.3s ease, transform 0.4s var(--ease), visibility 0s;
+}
+.seqpick .btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.seqpick__n {
+  min-width: 10.5em;
+  margin-right: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.seqpick__x {
+  width: 32px;
+  padding: 0 !important;
+}
+.seq-notice {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 6;
+  max-width: min(560px, 76vw);
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: #fff;
+  background: rgba(20, 18, 17, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 26px -14px rgba(20, 10, 5, 0.7);
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.45s var(--ease);
+}
+.seq-notice.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* the strip while picking: a ring to tick on every move, the start and "E se…" outcomes faded (not moves) */
+.seq__step {
+  position: relative;
+}
+body.is-picking .seq__step.is-pickable {
+  cursor: pointer;
+}
+.seq__step.is-pickable::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(255, 253, 249, 0.95) center / 10px no-repeat;
+  border: 1.5px solid rgba(20, 18, 17, 0.45);
+  box-shadow: 0 1px 3px rgba(20, 10, 5, 0.18);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.seq__step.is-picked {
+  opacity: 1;
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(217, 14, 20, 0.16), var(--shadow);
+}
+.seq__step.is-picked::after {
+  background-color: var(--red);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.2 4.7-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border-color: var(--red);
+}
+body.is-picking .seq__step.is-nopick {
+  opacity: 0.38;
+}
+/* a move re-made in the Estúdio: a small pencil on its step */
+.seq__step.is-edited::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #141211 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 19h3.5L18 9.5a2 2 0 0 0-3-3L5.5 16z' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") center / 9px no-repeat;
+}
+/* the versions of each move: what the planner does with it, any put back */
+.versoes {
+  display: grid;
+  gap: 14px;
+  max-height: 58vh;
+  margin: 0 0 4px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.versoes > li > b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.versoes__at {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #fff;
+  background: #141211;
+}
+.versoes__never {
+  display: block;
+  margin: -2px 0 6px;
+  font-size: 12px;
+  color: var(--faint);
+}
+.versoes__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.versoes__opt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.3s ease;
+}
+.versoes__opt:has(input:checked) {
+  border-color: #141211;
+  box-shadow: 0 0 0 3px rgba(217, 14, 20, 0.12);
+}
+.versoes__opt small {
+  color: var(--faint);
+}

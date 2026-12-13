@@ -1,0 +1,78 @@
+/* Keep search, role and confirmation in place while only the position gallery scrolls. */
+[data-start] { grid-template-columns: minmax(0, 1fr); }
+.inicio {
+  display: grid;
+  grid-template-rows: auto auto minmax(100px, 1fr) auto auto;
+  gap: 12px;
+  height: min(750px, calc(100vh - 32px));
+  height: min(750px, calc(100dvh - 32px));
+  width: min(920px, 100%);
+  overscroll-behavior: contain;
+  outline: none;
+}
+.inicio header, .inicio__tools, .inicio__selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.inicio header small { color: var(--muted); font-weight: 600; }
+.inicio .search { min-width: 0; font-size: 16px; }
+.inicio select.search { width: 34%; color: var(--text); }
+.inicio .starts {
+  position: relative;
+  overflow: auto;
+  align-content: start;
+  min-height: 0;
+  padding: 5px;
+  margin: 0 -5px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.inicio .start { min-width: 0; gap: 3px; padding: 9px; transition: background .2s, border-color .2s, box-shadow .35s; }
+.inicio .start.is-on { border-color: var(--red); background: #fff6f2; }
+.inicio .start small {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.inicio .start.is-on small, .inicio [data-clear] { color: var(--red); }
+.inicio .start b { overflow-wrap: anywhere; }
+.inicio__figure { display: block; width: 100%; height: 96px; }
+.inicio__figure canvas { display: block; transition: opacity .22s; }
+.inicio .starts p { grid-column: 1 / -1; text-align: center; margin: 30px 0; }
+.inicio [data-clear] { font-weight: 700; }
+.inicio__selection { border-top: 1px solid var(--line); padding-top: 12px; }
+.inicio [data-selected] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inicio .roles { margin: 0; flex: none; font-size: 13px; }
+.inicio .roles button { transition: color .2s, background .2s; }
+.inicio .sheet__actions { margin-top: 0; }
+.inicio .btn:disabled { opacity: .45; cursor: default; }
+.inicio :focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+@media (min-width: 661px) and (max-width: 900px) {
+  .inicio .starts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 660px) {
+  [data-start] { padding: 8px; }
+  .inicio { padding: 14px; gap: 10px; }
+  .inicio header h2 { font-size: clamp(19px, 5.7vw, 27px); }
+  .inicio header small { font-size: 11px; }
+  .inicio__tools { gap: 6px; }
+  .inicio .search { padding: 0 7px; }
+  .inicio select.search { width: 42%; flex: none; }
+  .inicio .starts { gap: 8px; }
+  .inicio .start { padding: 6px; }
+  .inicio__figure, .inicio .start canvas { height: 80px; }
+  .inicio__selection { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 8px; }
+  .inicio [data-selected] { min-height: 20px; font-size: 14px; }
+  .inicio .roles { gap: 4px; justify-content: space-between; font-size: 12px; }
+  .inicio .roles button { padding: 0 8px; }
+  .inicio .roles span { margin-right: auto; }
+  .inicio .sheet__actions .btn { flex: 1; padding: 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-start], [data-start] * { animation: none; transition: none; }
+}
