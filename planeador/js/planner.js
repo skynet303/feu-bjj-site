@@ -34,10 +34,12 @@
   const forget = (id) => delete frames[id];
   const byId = Object.fromEntries(G.moves.map((m) => [m.id, m]));
 
-  /** world index of the position's "top" player (GrappleMap convention: player 0) */
+  /** World index of pose slot 0. Saved youTop is this slot, not a physical height. */
   const topWorld = (R) => (R.s ? 1 : 0);
+  const sideOf = m => m.glide ? m.by : m.mover ^ m.rFrom.s;
+  const landOf = m => m.glide ? m.result : m.mover ^ m.rTo.s;
   /** world index of whoever makes move m from a step with reorientation R */
-  const moverOf = (m, R) => (m.glide ? m.by ^ R.s : m.mover ^ m.rFrom.s ^ R.s);
+  const moverOf = (m, R) => sideOf(m) ^ R.s;
   /**
    * Heads turned aside ([player 0, player 1] degrees, + = to that player's right: studio moves' look)
    * through a reorientation: swapped with the players, the other way round in a mirror
@@ -129,7 +131,8 @@
     return (movesFrom[step.node] || []).map((m) => {
       const by = moverOf(m, step.R);
       const R2 = landing(m, step);
-      const after = m.to ? movesFrom[m.to] || [] : [];
+      const finish = endsAt(m);
+      const after = finish ? [] : movesFrom[m.to];
       const afterBy = after.map((x) => moverOf(x, R2));
       const mineNext = after.filter((x, i) => afterBy[i] === plan.you);
       const theirNext = after.filter((x, i) => afterBy[i] !== plan.you);
@@ -138,7 +141,7 @@
         mine: by === plan.you,
         by,
         R2,
-        finish: endsAt(m),
+        finish,
         next: {
           mine: mineNext.length,
           theirs: theirNext.length,
@@ -233,16 +236,32 @@
   const MIDWAY = /^A (começar|meio|tentar|subir|passar|virar|rolar|fugir|entrar|recuar|aproximar|puxar|tirar|levantar|libertar|dar)\b/;
   const trunkY = (p, pl) => (p[(pl * NJ + J.Core) * 3 + 1] + p[(pl * NJ + J.Neck) * 3 + 1]) / 2;
 
-  /** "por cima" / "por baixo" / "em pé" for you at this step */
-  function roleOf(plan, step = current(plan)) {
-    const pos = G.positions[step.node];
+  // The recording's slots are fixed. Correct the labels and routing interpretation
+  // without changing stored plans, physical transforms or the colour of either gi.
+  const reversed = new Set(['tartaruga-arrasto', 'tres-quartos-de-montada-com-underhook',
+    'lockdown-por-cima-contra-um-gancho-de-borboleta', 'homer', 'elevacao-da-borboleta-contra-os-joelhos-apertados']);
+  function roleAt(id, me) {
+    const pos = G.positions[id];
     if (pos.group === 'em-pe') return 'em-pe';
-    const me = plan.you === topWorld(step.R) ? 0 : 1;
     if (MIDWAY.test(pos.name)) {
-      const lower = trunkY(pose[step.node], 1 - me) - trunkY(pose[step.node], me);
+      const lower = trunkY(pose[id], 1 - me) - trunkY(pose[id], me);
       if (Math.abs(lower) > 0.25) return lower > 0 ? 'bottom' : 'top';
     }
-    return me === 0 ? 'top' : 'bottom';
+    return me === Number(reversed.has(id)) ? 'top' : 'bottom';
+  }
+  function roleOf(plan, step = current(plan)) {
+    return roleAt(step.node, indexOf(plan, step));
+  }
+
+  // An escape can land in a submission held by the opponent. Do not infer the
+  // holder from the last person who moved, or a winner merely from an empty list.
+  function threat(step) {
+    const m = byId[step.move];
+    if (step.end) return m?.kind === 'sub' && step.alt === undefined ? step.by : null;
+    if (!G.positions[step.node].sub) return null;
+    const owners = new Set((movesFrom[step.node] || []).filter(x => x.kind === 'sub').map(sideOf));
+    if (owners.size === 1) return owners.values().next().value ^ step.R.s;
+    return m?.kind === 'sub' && step.alt === undefined ? step.by : null;
   }
 
   /** which GrappleMap player you are in the current position (0 / 1), standing positions too */
@@ -293,6 +312,6 @@
 
   window.Planner = {
     create, current, worldPose, options, playFrames, pace, advance, advanceAlt, altFrames, undo, rewind, roleOf, indexOf,
-    saved, save, remove, load, pose, byId, movesFrom, lookThrough, forget,
+    saved, save, remove, load, pose, byId, movesFrom, lookThrough, forget, sideOf, landOf, roleAt, threat, endsAt,
   };
 })();

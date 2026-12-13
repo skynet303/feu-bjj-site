@@ -363,7 +363,10 @@
         .sort((x, y) => len(sub(x, hand)) - len(sub(y, hand)))[0];
       // on the mat when the hand is down by it, else on him
       const goal = hand[1] < 0.45 ? [hand[0], FLOOR + 0.02, hand[2]] : body;
-      tapTo = mul(unit(sub(goal, hand)), Math.min(TAP, len(sub(goal, hand)) * 0.8));
+      // A posted hand is already at the mat. Driving it farther down makes the
+      // tap disappear, so lift it twice and let it return to the support point.
+      tapTo = hand[1] < 0.14 ? [0, 0.085, 0]
+        : mul(unit(sub(goal, hand)), Math.min(TAP, len(sub(goal, hand)) * 0.8));
     }
     const squeeze = SQUEEZE[how] || SQUEEZE.regrip;
     // regrip: each hold lets go and takes hold again in turn
@@ -424,6 +427,7 @@
     const fn = sampler(frames);
     fn.holds = holds.length;
     fn.taps = !!tapper;
+    fn.tapper = tapper ? d : null;
     byPose.set(key, fn);
     return fn;
   }

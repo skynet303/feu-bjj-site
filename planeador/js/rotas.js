@@ -48,11 +48,8 @@
   const guardType = (name) => name.split(/[,:]/)[0].toLowerCase().split(' ').slice(0, 2).join(' ');
   const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
-  const sideOf = (m) => (m.glide ? m.by : m.mover ^ m.rFrom.s);
-  const landOf = (m) => (m.glide ? m.result : m.mover ^ m.rTo.s);
-  const from = {};
-  G.moves.forEach((m) => (from[m.from] = from[m.from] || []).push(m));
-  const finishes = (p, who) => (from[p] || []).filter((m) => m.kind === 'sub' && m.fin && sideOf(m) === who);
+  const { sideOf, landOf, movesFrom: from } = P;
+  const finishes = (p, who) => (from[p] || []).filter((m) => m.kind === 'sub' && P.endsAt(m) && sideOf(m) === who);
   /** caught: in one of his submissions, with his finishes there */
   const caught = (p, me) => G.positions[p].group === 'finalizacao' && finishes(p, 1 - me).length > 0;
 
@@ -61,7 +58,7 @@
     const pos = G.positions[p];
     if (pos.group === 'em-pe') return 'em-pe';
     if (pos.back !== undefined) return pos.back === me ? 'costas' : 'costas-dele';
-    return me === 0 ? 'cima' : 'baixo';
+    return P.roleAt(p, me) === 'top' ? 'cima' : 'baixo';
   }
   const ROLE_TEXT = { 'em-pe': 'em pé', costas: 'nas costas dele', 'costas-dele': 'com ele nas tuas costas', cima: 'por cima', baixo: 'por baixo' };
   /** his move is a reaction only if it doesn't put you underneath or take your back (that would be his attack) */

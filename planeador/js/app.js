@@ -238,15 +238,16 @@
       return;
     }
     let banner = '';
-    if (step.end) {
-      banner = step.by === plan.you
-        ? '<span class="banner banner--win">Finalizaste: fim da sequência</span>'
-        : '<span class="banner banner--warn">Ele finalizou-te: fim da sequência</span>';
-    } else if (pos.sub && last) {
-      const open = film ? 0 : P.options(plan).filter((o) => o.mine).length;
-      banner = step.by === plan.you
+    const attacker = P.threat(step);
+    if (step.end && attacker !== null) {
+      banner = attacker === plan.you
+        ? '<span class="banner banner--win">Finalizaste · ele bateu</span>'
+        : '<span class="banner banner--warn">Ele finalizou-te · bateste</span>';
+    } else if (attacker !== null && last) {
+      const open = !film && P.options(plan, step).some((o) => o.mine);
+      banner = attacker === plan.you
         ? '<span class="banner banner--win">Finalização encaixada: se ele não sair, bate</span>'
-        : `<span class="banner banner--warn">Finalização dele${open ? ': as tuas saídas estão à direita' : ''}</span>`;
+        : `<span class="banner banner--warn">Finalização dele${open ? ': vê as tuas saídas' : ''}</span>`;
     }
     if (moving) {
       caption.innerHTML = `
@@ -272,7 +273,7 @@
       const items = last.alt
         .map((a, i) => (i === step.alt ? '' : `<button data-alt="${i}">${a.kind === 'counter' ? said.counter : said[stop]} <small>→ ${where(a)}</small></button>`))
         .join('');
-      const done = last.fin || !last.to ? said.taps : esc(G.positions[last.to].name);
+      const done = P.endsAt(last) && last.kind === 'sub' ? said.taps : esc(G.positions[last.to].name);
       const ok = step.alt !== undefined ? `<button data-alt="ok">${said.ok} <small>→ ${done}</small></button>` : '';
       branches = `<div class="branches">${ok}${items}</div>`;
       if (step.alt !== undefined) {
@@ -288,7 +289,7 @@
     const approx = pos.approx ? '<span class="caption__approx">figura aproximada: o GrappleMap não tem esta posição</span>' : '';
     const role = step.end ? (film ? '' : 'Desfaz o último passo ou toca num passo acima para explorar outro ramo.') : roleText(pos, step);
     caption.innerHTML = `
-      <span class="caption__group">${step.end ? 'Finalização' : esc(G.groups[pos.group])}</span>
+      <span class="caption__group">${step.end ? (attacker === null ? 'Fim da sequência' : 'Finalização') : esc(G.groups[pos.group])}</span>
       <h1 class="caption__name">${esc(title)}</h1>
       ${outcome}
       <span class="caption__role">${role}</span>
@@ -304,10 +305,10 @@
       : '';
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     let next = `depois: tu ${o.next.mine} · ele ${o.next.theirs}`;
-    if (o.finish) next = o.mine ? 'finaliza: fim da sequência' : 'ele finaliza: fim da sequência';
+    if (o.finish) next = o.m.kind !== 'sub' ? 'fim da sequência' : o.mine ? 'finalizas · ele bate' : 'ele finaliza · tu bates';
     if (o.m.succ && !o.finish) next += ` · êxito ${o.m.succ}%`;
     else if (o.m.succ) next = `${next} · ${o.m.succ}%`;
-    else if (to && to.sub && !o.next.mine) {
+    else if (!o.finish && to?.sub && o.m.kind === 'sub' && !o.next.mine) {
       next = o.mine
         ? `encaixada · ele tem ${plural(o.next.theirs, 'saída', 'saídas')}`
         : `finalização dele · tens ${plural(o.next.theirs, 'saída', 'saídas')}`;
