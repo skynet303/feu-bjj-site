@@ -32,13 +32,75 @@
     loop: svg('<path d="M17 2.5l3 3-3 3"/><path d="M4 11.5V10a4.5 4.5 0 0 1 4.5-4.5H20"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5V14a4.5 4.5 0 0 1-4.5 4.5H4"/>'),
     close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   };
-  const clock = (ms) => {
+  const formatTime = (ms) => {
     const s = Math.max(0, Math.round(ms / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
   const smooth = (u) => u * u * (3 - 2 * u);
   const easeIn = (u) => u * u * (2 - u); // from still, leaving at full speed
   const easeOut = (u) => 1 - easeIn(1 - u); // arriving at full speed, coming to rest
+  // A slow render must not slow the match. Discard suspended-tab gaps, not
+  // ordinary frames over 50 ms; camera damping has its own, shorter time cap.
+  const elapsed = ms => ms >= 1000 ? 0 : Math.max(0, ms) / 1000;
+
+  // A grip change should remain legible; a densely sampled roll shouldn't
+  // take four times as long as the same movement sampled at quarter density.
+  // Estimate travel across the moving joints of both players, ignoring a
+  // single jittery fingertip but allowing enough time for a fast limb.
+  function duration(frames, pace, beat) {
+    const original = pace.reduce((s, w) => s + w, 0) * beat;
+    if (original <= 2400) return original;
+    const lengths = new Float64Array(frames[0].length / 3);
+    let travel = 0, reach = 0;
+    for (let k = 1; k < frames.length; k++) {
+      const a = frames[k - 1], b = frames[k];
+      for (let i = 0; i < a.length; i += 3)
+        lengths[i / 3] = Math.hypot(b[i] - a[i], b[i + 1] - a[i + 1], b[i + 2] - a[i + 2]);
+      lengths.sort();
+      const n = lengths.length;
+      travel += (lengths[n - 3] + lengths[n - 6] + lengths[n - 11] + lengths[n - 21]) / 4;
+      reach += lengths[n - 1];
+    }
+    // Metres / second. Only compress clear outliers; never stretch a short
+    // action or discard stages of a multi-part technique.
+    const speed = 0.6 + 0.3 * Math.min(1, (original - 2000) / 3000);
+    const limit = Math.max(2400, 360 + 1000 * travel / speed, 1000 * reach / 3.6);
+    return limit < original * 0.9 ? limit : original;
+  }
+
+  // Remap the clock AFTER solving. Keep some of the authored rhythm, but
+  // give a quick reach more time than several nearly stationary keys. Smooth
+  // neighbouring speeds so contacts don't make the animation stutter.
+  function clock(motion, ratio) {
+    const frames = motion.frames, n = frames.length - 1;
+    const path = new Float64Array(n + 1);
+    for (let k = 1; k <= n; k++) {
+      const a = frames[k - 1], b = frames[k];
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) sum += (b[i] - a[i]) ** 2;
+      path[k] = path[k - 1] + Math.sqrt(sum);
+    }
+    if (!path[n]) return u => u;
+    const blend = Math.min(0.84, 1 - ratio);
+    const times = new Float64Array(n + 1);
+    const radius = Math.max(1, Math.round(n * 0.018));
+    for (let k = 1; k <= n; k++) {
+      const start = Math.max(0, k - 1 - radius), end = Math.min(n, k + radius);
+      const speed = (path[end] - path[start]) / (end - start);
+      times[k] = times[k - 1] + (1 - blend) / n + blend * speed / path[n];
+    }
+    return u => {
+      if (u <= 0 || u >= 1) return u;
+      const t = u * times[n];
+      let lo = 0, hi = n;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (times[mid] <= t) lo = mid;
+        else hi = mid;
+      }
+      return (lo + (t - times[lo]) / (times[hi] - times[lo])) / n;
+    };
+  }
   /** two poses mixed (the hand-over between moves): joints, and the heads' turn when there is one */
   function mix(a, b, w) {
     const out = new Float32Array(a.length);
@@ -193,7 +255,7 @@
       fill.style.width = pct(f.t);
       head.style.left = pct(f.t);
       track.setAttribute('aria-valuenow', String(Math.round(f.t / 100) / 10));
-      const label = `${clock(f.t)} / ${clock(f.total)}`;
+      const label = `${formatTime(f.t)} / ${formatTime(f.total)}`;
       if (timeEl.textContent !== label) timeEl.textContent = label;
       const preparing = !allReady();
       const ended = !f.playing && !f.wants && f.t >= f.total;
@@ -382,5 +444,5 @@
     };
   }
 
-  window.PlanPlayer = { create };
+  window.PlanPlayer = { create, duration, clock, elapsed };
 })();

@@ -103,18 +103,20 @@
   const sizeLive = () => stage.resize();
 
   let lastFrame = 0;
+  document.addEventListener('visibilitychange', () => { lastFrame = 0; });
 
   function frame(now) {
     // seconds since the last frame (capped after a background tab); the eases below are per 60 fps
     // frame and scaled to it, so a 120 Hz screen (Chrome) glides at the same speed as Safari's 60
-    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
+    const filmDt = lastFrame && !document.hidden ? window.PlanPlayer.elapsed(now - lastFrame) : 0;
+    const dt = Math.min(filmDt, 0.05);
     lastFrame = now;
     const ease = (k) => 1 - Math.pow(1 - k, dt * 60);
     orbit.step(dt);
     let fading = null; // cross-fade between two poses: { from, alpha }
     if (player.active) {
       // a sequence playing from start to finish (reproduzir.js); it comes in fading from what was on screen
-      const v = player.tick(dt);
+      const v = player.tick(filmDt);
       shown = v.pose;
       fading = v.fading || null;
       if (filmIn) {
@@ -200,11 +202,11 @@
   function lookPlan(looks, pose = shown) {
     const from = pose && pose.look ? pose.look.slice() : [0, 0];
     if (!looks && !from[0] && !from[1]) return null;
-    return { from, keys: looks ? looks.keys : null, pace: looks ? looks.pace : null };
+    return { from, keys: looks ? looks.keys : null, pace: looks ? looks.pace : null, clock: looks?.clock };
   }
   function lookAt(l, e) {
     if (!l) return null;
-    const to = l.keys ? window.GMM.sample(l.keys, e, l.pace) : [0, 0];
+    const to = l.keys ? window.GMM.sample(l.keys, l.clock ? l.clock(e) : e, l.pace) : [0, 0];
     const k = Math.min(1, e / 0.35);
     const s = k * k * (3 - 2 * k);
     return [l.from[0] + (to[0] - l.from[0]) * s, l.from[1] + (to[1] - l.from[1]) * s];
@@ -543,7 +545,10 @@
     // beat: the moment a move played on its own gets to settle at the end (a film runs on through it)
     if (!m.glide) {
       const pace = P.pace(m, frames);
-      return { kind: 'move', pace, dur: pace.reduce((s, w) => s + w, 0) * SEG_MS + (m.timed ? 0 : 200), beat: m.timed ? 0 : 200, linear: !!m.timed };
+      const source = pace.reduce((s, w) => s + w, 0) * SEG_MS;
+      const run = window.PlanPlayer.duration(frames, pace, SEG_MS);
+      const beat = m.timed ? 0 : 200;
+      return { kind: 'move', pace, dur: run + beat, beat, ratio: run / source, linear: !!m.timed || run < source };
     }
     const gap = poseGap(frames[0], frames[1]);
     if (gap < 0.02) {
@@ -577,27 +582,30 @@
     const mv = c.kind === 'move' ? Law.route(frames, c.pace, { from })
       : c.kind === 'apply' ? Law.route(frames, null, { from, glide: true, actor: c.how === 'meet' ? 1 - actor : actor, apply: aim ? `${c.how}:${aim}` : c.how })
         : glideRoute(m, frames, from, actor);
-    const looks = frames.look ? { keys: frames.look.map((l) => Float32Array.of(l[0], l[1])), pace: c.pace } : null;
+    const clock = c.ratio < 1 ? window.PlanPlayer.clock(mv, c.ratio) : null;
+    const looks = frames.look ? { keys: frames.look.map((l) => Float32Array.of(l[0], l[1])), pace: c.pace, clock } : null;
     const end = mv.last();
     if (frames.look) end.look = frames.look[frames.look.length - 1].slice();
     // Only the final phrase has a composed view. The lead-in keeps following the
     // bodies, and live playback and the film share the same elapsed-time turn.
-    let motion = mv;
+    let motion = clock ? { last: () => end, sample: e => mv.sample(clock(e)) } : mv;
     if (frames.viewYaw != null || frames.lapel) {
       end.viewYaw = frames.viewYaw;
       end.lapel = frames.lapel;
       motion = {
         last: () => end,
         sample(e) {
-          const p = mv.sample(e);
+          const u = clock ? clock(e) : e;
+          const p = mv.sample(u);
           const left = (1 - e) * c.dur;
           const t = 1 - left / Math.min(c.dur, 2800);
           if (t <= 0) return p;
           const pose = Object.assign(p.slice(), { viewYaw: end.viewYaw, viewMix: t * t * (3 - 2 * t) });
           // Gather the cloth only as the hand meets the flap, not during the entry.
-          if (end.lapel && left < 850) {
-            const u = Math.min(1, (850 - left) / 300);
-            pose.lapel = { ...end.lapel, w: u * u * (3 - 2 * u) };
+          const gripLeft = clock ? (1 - u) * (c.dur - c.beat) / c.ratio : left;
+          if (end.lapel && gripLeft < 850) {
+            const grip = Math.min(1, (850 - gripLeft) / 300);
+            pose.lapel = { ...end.lapel, w: grip * grip * (3 - 2 * grip) };
           }
           return pose;
         },
