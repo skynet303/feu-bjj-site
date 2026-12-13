@@ -57,6 +57,10 @@
       q[dst * 3 + 1] = y + r.o[1];
       q[dst * 3 + 2] = -s * x + c * z + r.o[2];
     }
+    // The camera looks across the image plane. Mirroring the pair reflects its viewing
+    // direction, whereas changing the player indices leaves the viewpoint alone.
+    if (p.viewYaw != null) q.viewYaw = (p.viewYaw - r.a) * (r.m ? -1 : 1);
+    if (p.lapel) q.lapel = { ...p.lapel, actor: p.lapel.actor ^ r.s, hand: p.lapel.hand ^ r.m };
     return q;
   }
 

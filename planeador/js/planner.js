@@ -19,7 +19,11 @@
   const made = (x) => x.src === 'estudio' || x.edited === 'estudio';
   const sound = (x, p) => (window.SESQ && made(x) ? window.SESQ.sane(p) : p);
   const pose = {};
-  Object.entries(G.positions).forEach(([id, p]) => (pose[id] = sound(p, decode(p.pos))));
+  Object.entries(G.positions).forEach(([id, p]) => {
+    pose[id] = sound(p, decode(p.pos));
+    if (p.viewYaw != null) pose[id].viewYaw = p.viewYaw;
+    if (p.lapel) pose[id].lapel = p.lapel;
+  });
   const frames = {};
   const movesFrom = {};
   G.moves.forEach((m) => {
@@ -151,6 +155,11 @@
     if (!m.glide) {
       const T = compose(inverse(m.rFrom), step.R);
       const out = framesOf(m).map((f) => apply(T, f));
+      if (pose[m.to]?.viewYaw != null || pose[m.to]?.lapel) {
+        const target = apply(R2, pose[m.to]);
+        out.viewYaw = target.viewYaw;
+        out.lapel = target.lapel;
+      }
       // hand-authored poses can differ by a few cm (mirrored moves in symmetric positions):
       // start from exactly what is on screen and ease into the animation
       const now = worldPose(step);

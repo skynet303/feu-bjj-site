@@ -51,6 +51,9 @@
   // clear of the armholes), not out over the shoulders
   const SEAM = [[-0.32, 0.42], [0.15, 0.42], [0.3, 0.34], [0.46, 0.2], [0.62, 0], [0.74, -0.16], [0.9, -0.3], [1.0, -0.36], [1.04, -0.42], [1.08, -0.55], [1.12, -0.75], [1.16, -0.9]];
   const seamAt = (s) => Geo.profile(SEAM, s)[0];
+  // At collarbone height the outside flap ends on the duplicated last column.
+  // Its opposite lies across the V, not at the same column on a mirrored jacket.
+  const upperLapel = side => JROWS.indexOf(1) * JW + (side ? Math.round(-2 * seamAt(1) * JCOLS / TAU) : JCOLS);
   const LAPEL = { w: 0.046, th: 0.009 };
   // the collar (the lapels' centreline, either side alike) from the top of the V round to the
   // back of the neck: [angle, s], rising to the base of the neck and standing up highest behind it
@@ -847,5 +850,5 @@
     return out;
   }
 
-  window.GiGarments = { create, bind, inV, holeAt, cutAt, JROWS, YOKE, BELT_S, JPROF, SLEEVE, TROUSER };
+  window.GiGarments = { create, bind, inV, holeAt, cutAt, upperLapel, JROWS, YOKE, BELT_S, JPROF, SLEEVE, TROUSER };
 })();

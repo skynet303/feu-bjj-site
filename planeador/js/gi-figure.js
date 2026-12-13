@@ -67,6 +67,8 @@
     let swap = true;
     const held = {}; // elbows', knees' and hands' turns last frame (GiLimits.steady)
     const at = (pl) => (pl === you ? figs.you : figs.them);
+    let explicit = [];
+    let lapel = null;
 
     function setYou(y) {
       if (y === you) return;
@@ -75,6 +77,17 @@
     }
 
     function pose(p) {
+      // The same cloth point follows the fist on the board, in stills and in a film.
+      // Explicit Studio grips take priority. Never keep an old pinch on a recycled duo.
+      lapel = explicit.length ? null : p.lapel;
+      let grips = explicit;
+      if (lapel) {
+        const { actor, hand, w } = lapel;
+        const { J, NJ } = window.GMM;
+        const k = 3 * (actor * NJ + (hand ? J.RightHand : J.LeftHand));
+        grips = [{ pl: 1 - actor, g: 'jacket', i: window.GiGarments.upperLapel(1 - hand), at: p.subarray(k, k + 3), w, give: 0.02 }];
+      }
+      [0, 1].forEach(pl => at(pl).gi.hold(grips.filter(h => h.pl === pl)));
       rigs = [0, 1].map((pl) => {
         const fit = at(pl).char.fit;
         const rig = R.build(p, pl, fit);
@@ -88,6 +101,11 @@
       // against what they press on (gi-limits.js)
       window.GiLimits.steady(rigs, held);
       window.GiLimits.touch(rigs);
+      if (lapel) {
+        const arm = rigs[lapel.actor].arms[lapel.hand];
+        const curl = arm.grip?.curl ?? 0.6;
+        arm.grip = { curl: curl + (1.85 - curl) * lapel.w, w: Math.max(arm.grip?.w || 0, lapel.w) };
+      }
       // (the skin's bone affines carry the trousers' seat: gi-seat.js)
       [0, 1].forEach((pl) => at(pl).gi.anchor(rigs[pl], at(pl).char.pose(rigs[pl])));
     }
@@ -137,7 +155,7 @@
       return s;
     }
     function hold(list) {
-      [0, 1].forEach((pl) => at(pl).gi.hold((list || []).filter((h) => h.pl === pl)));
+      explicit = list || [];
     }
     const ray = new T.Raycaster();
     const TUCK = DEFLATE + 0.012; // m the body under the gi can stand out of it (it is drawn tucked in)

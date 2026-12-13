@@ -78,7 +78,10 @@
   function restOf(step) {
     let p = settled.get(step);
     if (!p) {
-      p = Law.rest(P.worldPose(step));
+      const world = P.worldPose(step);
+      p = Law.rest(world);
+      if (world.viewYaw != null) p.viewYaw = world.viewYaw;
+      if (world.lapel) p.lapel = world.lapel;
       settled.set(step, p);
     }
     return p;
@@ -568,16 +571,39 @@
     const looks = frames.look ? { keys: frames.look.map((l) => Float32Array.of(l[0], l[1])), pace: c.pace } : null;
     const end = mv.last();
     if (frames.look) end.look = frames.look[frames.look.length - 1].slice();
+    // Only the final phrase has a composed view. The lead-in keeps following the
+    // bodies, and live playback and the film share the same elapsed-time turn.
+    let motion = mv;
+    if (frames.viewYaw != null || frames.lapel) {
+      end.viewYaw = frames.viewYaw;
+      end.lapel = frames.lapel;
+      motion = {
+        last: () => end,
+        sample(e) {
+          const p = mv.sample(e);
+          const left = (1 - e) * c.dur;
+          const t = 1 - left / 2800;
+          if (t <= 0) return p;
+          const pose = Object.assign(p.slice(), { viewYaw: end.viewYaw, viewMix: t * t * (3 - 2 * t) });
+          // Gather the cloth only as the hand meets the flap, not during the entry.
+          if (end.lapel && left < 850) {
+            const u = Math.min(1, (850 - left) / 300);
+            pose.lapel = { ...end.lapel, w: u * u * (3 - 2 * u) };
+          }
+          return pose;
+        },
+      };
+    }
     const look = lookPlan(looks, from);
     return {
       ...c,
       from,
       slow: mv.how === 'over' || mv.how === 'room' ? 1.35 : 1,
       end,
-      motion: mv,
+      motion,
       looks,
       view(e) {
-        const pose = mv.sample(e);
+        const pose = motion.sample(e);
         const l = lookAt(look, e);
         if (l) pose.look = l;
         return { pose };

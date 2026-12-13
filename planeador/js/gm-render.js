@@ -24,7 +24,17 @@
     const b = coreXZ(pose, 1);
     let yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.12 && cam.yaw !== null) yaw = cam.yaw;
-    if (cam.yaw !== null) {
+    if (pose.viewYaw != null) {
+      // Across the torsos can hide the entire lapel side of an angled finish. Travel by
+      // the short arc to its authored view; cam.orbit still belongs to the visitor.
+      if (cam.viewTarget !== pose.viewYaw || snap) {
+        cam.viewTarget = pose.viewYaw;
+        cam.viewStart = cam.yaw ?? pose.viewYaw;
+      }
+      const d = pose.viewYaw - cam.viewStart;
+      yaw = cam.viewStart + Math.atan2(Math.sin(d), Math.cos(d)) * (pose.viewMix ?? 1);
+    } else if (cam.yaw !== null) {
+      cam.viewTarget = null;
       // keep orientation continuous: the line has two directions, take the closer one
       let d = yaw - cam.yaw;
       d = Math.atan2(Math.sin(d), Math.cos(d));
