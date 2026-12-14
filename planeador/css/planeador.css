@@ -1412,7 +1412,9 @@ body.is-film .seq-play {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--red);
+    transition: opacity .35s ease;
   }
+  .links.is-moving ~ .opts .opts__head { opacity: 0; }
   .opts__head--theirs {
     color: var(--muted);
   }
@@ -1449,6 +1451,12 @@ body.is-film .seq-play {
   }
   .caption {
     margin-top: -6px;
+  }
+  /* In landscape the full-width mat would be taller than the phone. Keep
+     its aspect ratio and leave space for the move name or playback bar. */
+  .stage {
+    max-width: calc((100svh - 100px) * 1.45);
+    margin-inline: auto;
   }
   /* the page scrolls here: a drag that starts upwards or downwards scrolls it, sideways turns the view */
   .live {

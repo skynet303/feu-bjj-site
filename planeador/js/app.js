@@ -486,6 +486,32 @@
   }
 
   // ---------------------------------------------------------------- moving
+  // On the stacked board the selected card may be several screens below
+  // the figures. Finish scrolling before the first frame, without relying
+  // on Safari firing scrollend or guessing how long a native scroll takes.
+  function revealStage() {
+    if (board.clientWidth > 900) return;
+    const rect = live.getBoundingClientRect();
+    const height = window.visualViewport?.height || innerHeight;
+    if (rect.top >= 0 && rect.bottom <= height) return;
+    const from = scrollY;
+    // Keep the strip in view on a tall phone. On short screens leave room
+    // for the move caption below the canvas instead of showing the header.
+    const to = from + rect.bottom + 90 <= height ? 0 : Math.max(0, from + rect.top - 10);
+    if (reduce) return window.scrollTo(0, to);
+    const duration = Math.min(440, 180 + Math.abs(from - to) * 0.24);
+    return new Promise(resolve => {
+      const start = performance.now();
+      function scroll(now) {
+        const t = Math.max(0, Math.min(1, (now - start) / duration));
+        window.scrollTo(0, from + (to - from) * easeOf(t, 'smooth'));
+        if (t < 1) requestAnimationFrame(scroll);
+        else requestAnimationFrame(resolve);
+      }
+      requestAnimationFrame(scroll);
+    });
+  }
+
   async function choose(i) {
     if (busy) return;
     const o = current[i];
@@ -494,6 +520,7 @@
     optsEl.querySelectorAll('.opt').forEach((c) => c.classList.add(Number(c.dataset.i) === i ? 'is-chosen' : 'is-leaving'));
     linksEl.classList.add('is-moving');
     linksEl.querySelectorAll('.link').forEach((l) => l.classList.toggle('is-chosen', Number(l.dataset.i) === i));
+    await revealStage();
     renderCaption(o);
     const step = P.current(plan);
     const frames = P.playFrames(o.m, step, o.R2);
@@ -516,6 +543,7 @@
     busy = true;
     optsEl.querySelectorAll('.opt').forEach((c) => c.classList.add('is-leaving'));
     linksEl.classList.add('is-moving');
+    await revealStage();
     for (const [k, { m }] of route.entries()) {
       const step = P.current(plan);
       const o = P.options(plan).find((x) => x.m === m);
@@ -715,10 +743,11 @@
   }
 
   /** fade: from what is on screen into the first position (a sequence just loaded starts right there) */
-  function startFilm({ fade = true, returnToPlan = false } = {}) {
+  async function startFilm({ fade = true, returnToPlan = false } = {}) {
     if (busy || player.active || plan.steps.length < 2) return;
     peek(null);
     busy = true;
+    await revealStage();
     document.body.classList.add('is-film');
     optsEl.querySelectorAll('.opt').forEach((c) => c.classList.add('is-leaving'));
     linksEl.classList.add('is-moving');
@@ -743,7 +772,13 @@
     }
     seqEl.querySelectorAll('.seq__step').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.step) === i));
     const on = seqEl.querySelector(`.seq__step[data-step="${i}"]`);
-    if (on) on.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+    // Follow chapters horizontally without pulling a short phone up to
+    // the strip and pushing the figures back below the viewport.
+    if (on) {
+      const card = on.getBoundingClientRect(), strip = seqEl.getBoundingClientRect();
+      const delta = Math.min(0, card.left - strip.left - 14) || Math.max(0, card.right - strip.right + 14);
+      if (delta || !i) seqEl.scrollTo({ left: i ? seqEl.scrollLeft + delta : 0, behavior: reduce ? 'auto' : 'smooth' });
+    }
   }
 
   /** back to planning where the plan ends, the figures fading there from wherever the film was */
@@ -766,6 +801,7 @@
     const m = step.move ? P.byId[step.move] : null;
     if (busy || !m || !m.alt) return;
     busy = true;
+    await revealStage();
     const by = step.by; // who tried it: he makes it work; a defence or a counter is the other's doing
     P.rewind(plan, plan.steps.length - 2);
     const prev = P.current(plan);
@@ -862,8 +898,9 @@
 
   // ---------------------------------------------------------------- wiring
   optsEl.addEventListener('click', (e) => {
+    if (busy) return;
     if (e.target.closest('[data-quero]')) {
-      if (!busy) window.PlanRoutes.openSheet($('[data-quero-sheet]'), { plan, kinds: KINDS, onFollow: follow });
+      window.PlanRoutes.openSheet($('[data-quero-sheet]'), { plan, kinds: KINDS, onFollow: follow });
       return;
     }
     const more = e.target.closest('[data-more]');
