@@ -1309,5 +1309,31 @@
     return { overlap, core, fold, below };
   }
 
-  window.GMLaw = { rest, plan, route, natural, measure, pops, CAPS, BONES, K };
+  // During the final display pass only the skull is free. Keep it on the
+  // original side of each nearby limb, preserving an existing close contact
+  // without allowing a correction to push the head further into the other gi.
+  function headClearance(pose, pl, origin, head) {
+    const other = 1 - pl;
+    const point = head.slice();
+    for (let i = 0; i < NC; i++) {
+      endOf(pose, other, i);
+      const k = (other * NC + i) * 6;
+      const a = END.subarray(k, k + 3);
+      const d = vsub(END.subarray(k + 3, k + 6), a);
+      // Use the tangent plane at the *original* contact. Choosing a normal
+      // from the proposed head can flip it to the far side of a moving arm.
+      const t = Math.min(1, Math.max(0, vdot(d, vsub(origin, a)) / (vdot(d, d) || 1)));
+      const near = [a[0] + t * d[0], a[1] + t * d[1], a[2] + t * d[2]];
+      const c = CAPS[i];
+      const radius = CAPS[NC - 1].ra + c.ra + (c.rb - c.ra) * t;
+      const delta = vsub(point, near);
+      const prior = vsub(origin, near);
+      const normal = vnorm(prior);
+      const gap = Math.min(radius - 0.025, vlen(prior)) - vdot(normal, delta);
+      if (gap > 0) for (let j = 0; j < 3; j++) point[j] += gap * normal[j];
+    }
+    return point;
+  }
+
+  window.GMLaw = { rest, plan, route, natural, measure, pops, headClearance, CAPS, BONES, K };
 })();

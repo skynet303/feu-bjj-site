@@ -22,6 +22,7 @@
  *   SESQ.sound(pose, players)  -> true when no player needs rebuilding
  *   SESQ.sane(pose, players)   -> the pose with its unsound players rebuilt (a copy, its look kept), or the same pose
  *                                 when nothing was wrong
+ *   SESQ.heads(pose)           -> final head carriage for display, including interpolated frames and thumbnails
  *   SESQ.shape(pose, pl)       -> the torso's turns (radians): { spine, twist, neck, head, folds } (for checks)
  *   SESQ.BANDS, SESQ.LIMITS, SESQ.ref()
  */
@@ -410,10 +411,95 @@
     return out || pose;
   }
 
+  // The import envelope (95°) is not a sensible rendering limit. Apply a
+  // tighter cone relative to the shoulders after motion, including blends
+  // and glides, without modifying a cached source pose.
+  const MAX_BEND = 55 * DEG;
+  function carryHead(pose, pl, neck, origin, length, rest, next) {
+    const floor = Math.min(0.11, origin[1]);
+    const clear = window.GMLaw?.headClearance;
+    let head = madd(neck, next, length);
+    // Project back onto the neck sphere after clearing the mat and nearby
+    // limbs. Allow a little of the original lean, never the original fold.
+    for (let i = 0; i < 6; i++) {
+      // More than two limb projections can chase a wrist from side to
+      // side. A head resting on the mat may still need floor-only passes.
+      const goal = clear && i < 2 ? clear(pose, pl, origin, head) : head.slice();
+      goal[1] = Math.max(floor, goal[1]);
+      if (len(sub(goal, head)) < 1e-6) break;
+      const dir = unit(sub(goal, neck)) || next;
+      const axis = unit(cross(rest, dir));
+      const bounded = axis && angle(rest, dir) > MAX_BEND ? turn(rest, axis, MAX_BEND) : dir;
+      head = madd(neck, bounded, length);
+    }
+    // At full inversion the neck base itself sometimes needs to lift a
+    // little. Lift the pair together, rather than stretching the neck.
+    if (head[1] < floor) {
+      neck[1] += floor - head[1];
+      head[1] = floor;
+    }
+    return head;
+  }
+  function boundHeads(pose, source = null) {
+    let out = null;
+    for (const pl of BOTH) {
+      const neck = get(pose, pl, J.Neck);
+      const origin = get(pose, pl, J.Head);
+      const original = sub(origin, neck);
+      const length = len(original);
+      const left = get(pose, pl, J.LeftShoulder), right = get(pose, pl, J.RightShoulder);
+      const x = unit(sub(right, left));
+      const y = x && unit(perp(sub(mid(left, right), get(pose, pl, J.Core)), x));
+      if (!y || !length) continue;
+      const rest = neckRest({ y, f: cross(y, x) });
+      const dir = scale(original, 1 / length);
+      const off = angle(rest, dir);
+      if (!source && off <= 36 * DEG) continue;
+      const tangent = unit(perp(dir, rest)) || x;
+      const side = dot(tangent, x);
+      const pitch = dot(tangent, cross(rest, x)) > 0 ? 45 : 55;
+      const limit = source ? MAX_BEND : DEG / Math.sqrt(side ** 2 / 36 ** 2 + (1 - side ** 2) / pitch ** 2);
+      if (!source && off <= limit) continue;
+      const next = off <= limit ? dir : add(scale(rest, Math.cos(limit)), scale(tangent, Math.sin(limit)));
+      if (!out) out = pose.slice();
+      const size = source ? len(sub(get(source, pl, J.Head), get(source, pl, J.Neck))) : length;
+      const head = carryHead(out, pl, neck, origin, size, rest, next);
+      set(out, pl, J.Neck, neck);
+      set(out, pl, J.Head, head);
+    }
+    return out || pose;
+  }
+
+  function heads(pose) {
+    let out = boundHeads(pose);
+    if (out === pose) return pose;
+    const law = window.GMLaw;
+    if (law) {
+      // A trapped head can run out of room even at the edge of the cone.
+      // Only if this correction creates pressure, let the obstructing body
+      // give way. Blend the response in rather than snapping at contact.
+      const before = law.measure(pose);
+      for (let pass = 0; pass < 2; pass++) {
+        const after = law.measure(out);
+        const extra = Math.max(after.core - before.core, after.overlap - Math.max(0.025, before.overlap));
+        if (extra < 0.0001) break;
+        const w = Math.min(1, extra / 0.012);
+        const settled = law.rest(out);
+        const adjusted = out.map((v, i) => v + (settled[i] - v) * w);
+        // Don't reapply the preferred lean against the same arm. Keep the
+        // settled direction up to the hard limit and restore the bone length.
+        out = boundHeads(adjusted, pose);
+      }
+    }
+    for (const key of ['look', 'viewYaw', 'viewMix', 'lapel']) if (pose[key] != null) out[key] = pose[key];
+    return out;
+  }
+
   window.SESQ = {
     check,
     sound,
     sane,
+    heads,
     shape: (p, pl) => shapeOf(joints(p, pl)),
     BANDS,
     LIMITS,

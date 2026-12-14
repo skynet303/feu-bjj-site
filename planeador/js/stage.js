@@ -10,6 +10,7 @@
 (() => {
   const R = window.GMR;
   const gi = !!(window.GiView && window.GiView.supported());
+  const heads = p => window.SESQ?.heads ? window.SESQ.heads(p) : p;
 
   function flat(canvas) {
     const ctx = canvas.getContext('2d');
@@ -42,7 +43,7 @@
     return { kind: 'flat', draw, resize };
   }
 
-  function create(canvas) {
+  function renderer(canvas) {
     if (!gi) return flat(canvas);
     const view = window.GiView.live(canvas);
     const base = { kind: 'gi', draw: view.draw, pick: view.pick, resize() {} };
@@ -50,8 +51,22 @@
     return window.Modelo3D ? window.Modelo3D.wrap(base, view, canvas) : base;
   }
 
+  // All display paths see the same protected skeleton, including the
+  // final cross-fade, hover preview and frames blended between chapters.
+  function create(canvas) {
+    const stage = renderer(canvas);
+    const draw = stage.draw;
+    stage.draw = function (opts) {
+      const { pose, ghost, fading } = opts;
+      return draw.call(this, { ...opts, pose: heads(pose),
+        ghost: ghost && { ...ghost, pose: heads(ghost.pose) },
+        fading: fading && { ...fading, from: heads(fading.from) } });
+    };
+    return stage;
+  }
+
   const thumbs = gi ? window.GiView.stills() : null;
-  const still = (canvas, pose, opts) => (thumbs ? thumbs.still(canvas, pose, opts) : R.still(canvas, pose, opts));
+  const still = (canvas, pose, opts) => (thumbs ? thumbs.still(canvas, heads(pose), opts) : R.still(canvas, heads(pose), opts));
 
   window.PlanStage = { create, still, gi };
 })();
