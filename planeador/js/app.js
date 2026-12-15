@@ -979,7 +979,7 @@
   $('[data-legend]').innerHTML =
     Object.values(KINDS)
       .map((k) => `<span><i style="background:${k.color}"></i>${k.label}</span>`)
-      .join('') + `<span class="legend__credit">${esc(G.credit)}</span>`;
+      .join('');
 
   sizeLive();
   begin(P.create('guarda-fechada', false));

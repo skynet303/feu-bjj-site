@@ -1237,9 +1237,6 @@ body.is-film .seq-play {
   height: 9px;
   border-radius: 50%;
 }
-.legend__credit {
-  color: var(--faint);
-}
 
 /* ---------------------------------------------------------------- sheets */
 .sheet {
